@@ -1,4 +1,5 @@
 mod app;
+mod menu;
 mod resources;
 mod settings;
 mod window;

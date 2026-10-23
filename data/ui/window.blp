@@ -46,8 +46,20 @@ template $RcodeWindow : Gtk.ApplicationWindow {
 
 			Gtk.Box header_band {
 				height-request: 56;
+				hexpand: true;
 
 				styles ["header-band"]
+
+				Gtk.Box header_spacer {
+					hexpand: true;
+				}
+
+				Gtk.MenuButton menu_button {
+					valign: center;
+					margin-end: 12;
+
+					styles ["flat", "menu-button"]
+				}
 			}
 
 			Gtk.Box breadcrumb_row {

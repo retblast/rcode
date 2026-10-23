@@ -66,3 +66,61 @@
 	background-color: @bg_chrome;
 	border-top: 1px solid @line_color;
 }
+
+/* Application menu */
+
+.menu-button {
+	padding: 6px;
+}
+
+/* Modern GtkMenuButton wraps an inner button node that keeps its own
+ * chrome; flatten it so only the icon shows. */
+.menu-button button {
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	padding: 0;
+	outline: none;
+}
+
+.rcode-menu {
+	background-color: transparent;
+}
+
+/* GtkPopover paints its visible surface on the contents subnode. */
+.rcode-menu > contents {
+	background-color: @bg_chrome;
+	border: 1px solid @line_color;
+	border-radius: 10px;
+}
+
+.menu-row {
+	min-height: 36px;
+	padding: 0 13px;
+	border-radius: 0;
+	background: transparent;
+	outline-style: none;
+}
+
+.menu-row:hover {
+	background-color: rgba(0, 0, 0, 0.05);
+}
+
+.menu-row:focus {
+	background-color: transparent;
+}
+
+.menu-item-label {
+	color: @fg_primary;
+	font-size: 13px;
+}
+
+.menu-item-accel {
+	color: @fg_secondary;
+	font-size: 12px;
+}
+
+.rcode-menu-box separator {
+	min-height: 1px;
+	background-color: @line_color;
+}
