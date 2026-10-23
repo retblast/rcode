@@ -18,11 +18,19 @@
 					rust-analyzer
 					gcc
 					pkg-config
-					python3
+					(python3.withPackages (ps: [ ps.pillow ]))
 					glib
+					# SVG loader for gdk-pixbuf. Without it, the design icons
+					# fail to load silently in the dev shell.
+					librsvg
 					gtk4
 					gtksourceview5
 					blueprint-compiler
+					# UI verification: headless display, synthetic input,
+					# screenshots and pixel analysis.
+					xvfb-run
+					xdotool
+					imagemagick
 				];
 
 				RUST_SRC_PATH = toString pkgs.rustPlatform.rustLibSrc;
