@@ -6,11 +6,12 @@ use crate::settings;
 use crate::window;
 
 /// The usage mode of the app.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum UsageMode {
 	/// One document, no project chrome.
 	Simple,
 	/// Full project workspace.
+	#[default]
 	Complex,
 }
 
