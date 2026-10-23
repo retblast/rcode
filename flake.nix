@@ -18,6 +18,8 @@
 					rust-analyzer
 					gcc
 					pkg-config
+					# Runtime dependency of the git status provider.
+					git
 					(python3.withPackages (ps: [ ps.pillow ]))
 					glib
 					# SVG loader for gdk-pixbuf. Without it, the design icons

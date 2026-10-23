@@ -11,6 +11,9 @@ changes. If a crate has no entry here, it should not be a dependency.
 | glib | GObject core, main loop integration, exit codes. |
 | gio | GSettings (dconf) access and application plumbing. |
 | glib-build-tools (build) | Generates Rust code that registers the gresource bundle: UI templates, stylesheet, icons. |
+| tokio | Async runtime. The git subprocess, directory scan and file reads must never block the GTK main loop. Features: rt, macros, process, fs, sync. |
+
+Runtime note: the git status provider shells out to the `git` binary (provided by the dev shell). |
 
 ## Planned
 
@@ -19,7 +22,6 @@ Added when the milestone that needs them lands. Do not add early.
 | Crate | Why |
 |---|---|
 | sourceview5 | Syntax highlighting and the code view. Hand-rolling a highlighter costs weeks and performs worse. |
-| tokio | Async runtime. Directory scan, git subprocess and file search must never block the GTK main loop. |
 | log + env_logger | Startup timing and diagnostics for the performance goal. |
 | anyhow | Error contexts without manual boxing. |
 | nucleo-matcher | fzf-grade scoring for the file palette. A hand-rolled scorer gets the edge cases wrong. |

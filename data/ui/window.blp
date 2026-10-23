@@ -77,6 +77,18 @@ template $RcodeWindow : Gtk.ApplicationWindow {
 				height-request: 39;
 
 				styles ["status-bar"]
+
+				Gtk.Image branch_icon {
+					margin-start: 20;
+					valign: center;
+				}
+
+				Gtk.Label branch_label {
+					margin-start: 6;
+					valign: center;
+
+					styles ["status-text"]
+				}
 			}
 		}
 	}

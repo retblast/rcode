@@ -1,6 +1,8 @@
 use gtk4::prelude::*;
 use glib::subclass::types::ObjectSubclassIsExt;
 
+use crate::git::GitProvider;
+
 mod imp {
 	use gtk4::subclass::prelude::*;
 	use gtk4::{glib, ApplicationWindow, CompositeTemplate};
@@ -11,6 +13,10 @@ mod imp {
 	pub struct RcodeWindow {
 		#[template_child]
 		pub menu_button: TemplateChild<gtk4::MenuButton>,
+		#[template_child]
+		pub branch_icon: TemplateChild<gtk4::Image>,
+		#[template_child]
+		pub branch_label: TemplateChild<gtk4::Label>,
 		pub mode: Cell<crate::app::UsageMode>,
 	}
 
@@ -65,20 +71,63 @@ impl RcodeWindow {
 		});
 
 		let menu_button = window.imp().menu_button.get();
-		menu_button.set_child(Some(&hamburger_icon()));
+		menu_button.set_child(Some(&design_icon("hamburger", 13)));
 		menu_button.set_popover(Some(&crate::menu::popover()));
+
+		window.imp().branch_icon.get().set_paintable(Some(
+			&gtk4::IconPaintable::for_file(
+				&gio::File::for_uri("resource:///io/github/retblast/rcode/icons/git-branch.svg"),
+				13,
+				1,
+			),
+		));
+
+		window.load_git_branch();
 
 		window
 	}
+
+	/// Fill the status bar with the git branch of the current directory.
+	///
+	/// The subprocess runs on the async runtime and sends the result
+	/// through a oneshot channel. The receiving future runs locally on
+	/// the main context, where it may touch widgets. No repository or
+	/// no branch: the widgets stay hidden.
+	fn load_git_branch(&self) {
+		let icon = self.imp().branch_icon.get().clone();
+		let label = self.imp().branch_label.get().clone();
+		let (sender, receiver) = tokio::sync::oneshot::channel::<Option<String>>();
+		glib::MainContext::default().spawn_local(async move {
+			let Ok(branch) = receiver.await else {
+				return;
+			};
+			match branch {
+				Some(name) => label.set_text(&name),
+				None => {
+					icon.set_visible(false);
+					label.set_visible(false);
+				}
+			}
+		});
+		let Ok(directory) = std::env::current_dir() else {
+			return;
+		};
+		crate::rt::runtime().spawn(async move {
+			let status = crate::git::CliGit::new().status(&directory).await;
+			let branch = status.and_then(|status| status.branch);
+			let _ = sender.send(branch);
+		});
+	}
 }
 
-/// The hamburger icon, rendered straight from the gresource.
+/// A design icon rendered straight from the gresource.
 ///
-/// IconPaintable::for_file scales the design SVG to the requested size
-/// without going through an icon theme or a pixbuf SVG loader.
-fn hamburger_icon() -> gtk4::Image {
-	let file = gio::File::for_uri("resource:///io/github/retblast/rcode/icons/hamburger.svg");
-	let paintable = gtk4::IconPaintable::for_file(&file, 13, 1);
+/// IconPaintable::for_file scales the extracted SVG to the requested
+/// size without going through an icon theme or a pixbuf SVG loader.
+fn design_icon(name: &str, size: i32) -> gtk4::Image {
+	let uri = format!("resource:///io/github/retblast/rcode/icons/{name}.svg");
+	let file = gio::File::for_uri(&uri);
+	let paintable = gtk4::IconPaintable::for_file(&file, size, 1);
 	gtk4::Image::from_paintable(Some(&paintable))
 }
 

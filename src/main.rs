@@ -1,6 +1,8 @@
 mod app;
+mod git;
 mod menu;
 mod resources;
+mod rt;
 mod settings;
 mod window;
 

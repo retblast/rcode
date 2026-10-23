@@ -70,6 +70,11 @@
 	border-top: 1px solid @line_color;
 }
 
+.status-text {
+	color: @fg_secondary;
+	font-size: 12px;
+}
+
 /* Application menu */
 
 .menu-button {
