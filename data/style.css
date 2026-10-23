@@ -15,11 +15,14 @@
 @define-color accent #3584E4;
 @define-color accent_strong #1A5FB4;
 
-/* Syntax colors, applied when the editor view lands. */
+/* Syntax colors. The split-view exports carry a newer palette that
+ * replaces the values in the first two exports; the newer one is final.
+ * Fonts per the live-text exports: Cantarell for UI, JetBrains Mono 13px
+ * for code; "semibold" is bold (700). */
 @define-color syn_keyword #813D9C;
-@define-color syn_function #1C5FA4;
-@define-color syn_string #287747;
-@define-color syn_comment #838784;
+@define-color syn_function #1A5FB4;
+@define-color syn_string #1B7D3B;
+@define-color syn_comment #888C8D;
 
 /* Window shell */
 
