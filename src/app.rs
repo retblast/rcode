@@ -37,10 +37,25 @@ pub fn run(mode: UsageMode) -> glib::ExitCode {
 		.application_id(settings::APP_ID)
 		.build();
 	application.connect_activate(move |app| {
-		let window = window::build(app, mode);
+		load_style();
+		let window = window::RcodeWindow::build(app, mode);
 		window.present();
 	});
 	application.run()
+}
+
+/// Load the design stylesheet once per process.
+fn load_style() {
+	static ONCE: std::sync::Once = std::sync::Once::new();
+	ONCE.call_once(|| {
+		let provider = gtk4::CssProvider::new();
+		provider.load_from_resource("/io/github/retblast/rcode/style.css");
+		gtk4::style_context_add_provider_for_display(
+			&gtk4::gdk::Display::default().expect("no display"),
+			&provider,
+			gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+		);
+	});
 }
 
 #[cfg(test)]
