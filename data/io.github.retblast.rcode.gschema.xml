@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+	<schema id="io.github.retblast.rcode" path="/io/github/retblast/rcode/">
+		<key name="usage-mode" type="s">
+			<default>"complex"</default>
+			<summary>Usage mode</summary>
+			<description>"complex" shows the full project workspace. "simple" shows a single document without project chrome.</description>
+		</key>
+		<key name="window-width" type="i">
+			<default>1280</default>
+			<summary>Window width</summary>
+		</key>
+		<key name="window-height" type="i">
+			<default>848</default>
+			<summary>Window height</summary>
+		</key>
+	</schema>
+</schemalist>

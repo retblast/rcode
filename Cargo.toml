@@ -1,0 +1,9 @@
+[package]
+name = "rcode"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+gio = "0.20"
+glib = "0.20"
+gtk4 = "0.9"
