@@ -1,0 +1,70 @@
+using Gtk 4.0;
+
+template $RcodeWindow : Gtk.ApplicationWindow {
+	title: "rcodE";
+
+	Gtk.Box main {
+		orientation: horizontal;
+
+		Gtk.Box sidebar {
+			orientation: vertical;
+			width-request: 276;
+
+			styles ["sidebar"]
+
+			Gtk.Box sidebar_header {
+				height-request: 56;
+
+				styles ["sidebar-header"]
+			}
+
+			Gtk.Box sidebar_body {
+				orientation: vertical;
+				hexpand: true;
+				vexpand: true;
+
+				styles ["sidebar-body"]
+			}
+
+			Gtk.Box sidebar_footer {
+				styles ["sidebar-footer"]
+			}
+
+			Gtk.Box sidebar_nav {
+				height-request: 39;
+
+				styles ["sidebar-nav"]
+			}
+		}
+
+		Gtk.Box editor_column {
+			orientation: vertical;
+			hexpand: true;
+
+			styles ["editor-column"]
+
+			Gtk.Box header_band {
+				height-request: 56;
+
+				styles ["header-band"]
+			}
+
+			Gtk.Box breadcrumb_row {
+				styles ["breadcrumb-row"]
+			}
+
+			Gtk.Box editor_area {
+				hexpand: true;
+				vexpand: true;
+
+				styles ["editor-area"]
+			}
+
+			Gtk.Box status_bar {
+				height-request: 39;
+
+				styles ["status-bar"]
+			}
+		}
+	}
+}

@@ -1,0 +1,68 @@
+/* rcodE design tokens. Colors come from the reconciled design spec,
+ * measured from the SVG exports in docs/design. Keep in sync with the
+ * extraction spec. */
+
+@define-color bg_window #FFFFFF;
+@define-color bg_sidebar #EBEBEB;
+@define-color bg_chrome #F6F5F4;
+@define-color bg_control #DEDEDE;
+@define-color bg_selected #D4E3F6;
+@define-color bg_active_line #F1F6FC;
+@define-color line_color #D8D8D8;
+@define-color fg_primary #2E3436;
+@define-color fg_secondary #656769;
+@define-color fg_tertiary #939799;
+@define-color accent #3584E4;
+@define-color accent_strong #1A5FB4;
+
+/* Syntax colors, applied when the editor view lands. */
+@define-color syn_keyword #813D9C;
+@define-color syn_function #1C5FA4;
+@define-color syn_string #287747;
+@define-color syn_comment #838784;
+
+/* Window shell */
+
+.sidebar {
+	background-color: @bg_sidebar;
+	border-right: 1px solid @line_color;
+}
+
+.sidebar-header {
+	background-color: @bg_sidebar;
+}
+
+.sidebar-body {
+	background-color: @bg_sidebar;
+}
+
+.sidebar-footer {
+	background-color: @bg_sidebar;
+}
+
+.sidebar-nav {
+	background-color: @bg_sidebar;
+	border-top: 1px solid @line_color;
+}
+
+.editor-column {
+	background-color: @bg_window;
+}
+
+.header-band {
+	background-color: @bg_chrome;
+	border-bottom: 1px solid @line_color;
+}
+
+.breadcrumb-row {
+	background-color: @bg_window;
+}
+
+.editor-area {
+	background-color: @bg_window;
+}
+
+.status-bar {
+	background-color: @bg_chrome;
+	border-top: 1px solid @line_color;
+}

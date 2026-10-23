@@ -10,6 +10,7 @@ changes. If a crate has no entry here, it should not be a dependency.
 | gtk4 | The widget toolkit. No toolkit, no editor. |
 | glib | GObject core, main loop integration, exit codes. |
 | gio | GSettings (dconf) access and application plumbing. |
+| glib-build-tools (build) | Generates Rust code that registers the gresource bundle: UI templates, stylesheet, icons. |
 
 ## Planned
 
