@@ -17,8 +17,8 @@
 
 /* Syntax colors. The split-view exports carry a newer palette that
  * replaces the values in the first two exports; the newer one is final.
- * Fonts per the live-text exports: Cantarell for UI, JetBrains Mono 13px
- * for code; "semibold" is bold (700). */
+ * Fonts follow the user's system preferences (features.md item 7),
+ * not the fonts the design mockups happen to render with. */
 @define-color syn_keyword #813D9C;
 @define-color syn_function #1A5FB4;
 @define-color syn_string #1B7D3B;
