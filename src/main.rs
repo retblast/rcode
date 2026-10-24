@@ -14,11 +14,5 @@ mod tabstrip;
 mod window;
 
 fn main() -> glib::ExitCode {
-	resources::init();
-	let args: Vec<std::path::PathBuf> = std::env::args_os()
-		.skip(1)
-		.map(std::path::PathBuf::from)
-		.collect();
-	let mode = app::detect_mode(&args);
-	app::run(mode)
+	app::run()
 }

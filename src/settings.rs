@@ -84,6 +84,15 @@ impl Settings {
 			settings.set_int("window-height", height).ok();
 		}
 	}
+
+	/// The usage mode to fall back to when the command line does not
+	/// name a file or directory (features.md item 6).
+	pub fn default_usage_mode(&self) -> String {
+		match &self.inner {
+			Some(settings) => settings.string("usage-mode").to_string(),
+			None => "complex".to_string(),
+		}
+	}
 }
 
 #[cfg(test)]
