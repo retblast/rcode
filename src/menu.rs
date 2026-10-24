@@ -33,6 +33,8 @@ pub enum Action {
 	Save,
 	/// Opens the fuzzy file palette.
 	OpenPalette,
+	/// Opens the preferences dialog.
+	Preferences,
 	/// The milestone that owns this feature wires it up later.
 	Placeholder,
 }
@@ -51,7 +53,7 @@ pub const PRIMARY: [Item; 9] = [
 	Item { label: "Open project…", right: Some(Right::Accel("Ctrl+O")), action: Action::Placeholder },
 	Item { label: "Close window", right: Some(Right::Accel("Ctrl+Shift+W")), action: Action::CloseWindow },
 	Item { label: "Save all", right: Some(Right::Accel("Ctrl+S")), action: Action::SaveAll },
-	Item { label: "Preferences", right: Some(Right::Accel("Ctrl+,")), action: Action::Placeholder },
+	Item { label: "Preferences", right: Some(Right::Accel("Ctrl+,")), action: Action::Preferences },
 	Item { label: "Plugins", right: Some(Right::Hint("3 active")), action: Action::Placeholder },
 	Item { label: "Keyboard shortcuts", right: Some(Right::Accel("Ctrl+K Ctrl+S")), action: Action::Placeholder },
 	Item { label: "Help", right: None, action: Action::Placeholder },
@@ -253,6 +255,15 @@ fn row(item: &Item) -> gtk4::Button {
 				}
 			});
 		}
+		Action::Preferences => {
+			button.connect_clicked(|b| {
+				if let Some(root) = b.root() {
+					if let Some(window) = root.downcast_ref::<crate::window::RcodeWindow>() {
+						crate::preferences::open(window);
+					}
+				}
+			});
+		}
 		Action::Placeholder => {
 			// Wired when the owning milestone lands.
 		}
@@ -330,11 +341,12 @@ mod tests {
 
 	#[test]
 	fn implemented_actions_live_where_expected() {
-		// Primary: New window, Save all. Alternate: Open file, Save,
-		// Command palette.
+		// Primary: New window, Save all, Preferences. Alternate: Open
+		// file, Save, Command palette.
 		assert_eq!(PRIMARY[0].action, Action::NewWindow);
 		assert_eq!(PRIMARY[2].action, Action::CloseWindow);
 		assert_eq!(PRIMARY[3].action, Action::SaveAll);
+		assert_eq!(PRIMARY[4].action, Action::Preferences);
 		assert_eq!(ALTERNATE[1].action, Action::OpenFile);
 		assert_eq!(ALTERNATE[3].action, Action::Save);
 		assert_eq!(ALTERNATE[6].action, Action::OpenPalette);

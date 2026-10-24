@@ -210,6 +210,39 @@ impl RcodeWindow {
 			window.add_controller(shortcuts);
 		}
 
+		// Ctrl+, opens preferences.
+		{
+			let weak = window.downgrade();
+			let shortcut = gtk4::Shortcut::new(
+				Some(
+					gtk4::KeyvalTrigger::new(
+						gtk4::gdk::Key::comma,
+						gtk4::gdk::ModifierType::CONTROL_MASK,
+					)
+					.upcast::<gtk4::ShortcutTrigger>(),
+				),
+				Some(gtk4::CallbackAction::new(move |_widget, _args| {
+					if let Some(window) = weak.upgrade() {
+						crate::preferences::open(&window);
+					}
+					glib::Propagation::Proceed
+				})),
+			);
+			let shortcuts = gtk4::ShortcutController::new();
+			shortcuts.add_shortcut(shortcut);
+			window.add_controller(shortcuts);
+		}
+
+		// Remember the window size in dconf when the window closes.
+		{
+			let window = window.clone();
+			window.connect_close_request(move |window| {
+				let size = window.default_size();
+				crate::settings::Settings::load().set_window_size(size.0, size.1);
+				glib::Propagation::Proceed
+			});
+		}
+
 		window
 	}
 

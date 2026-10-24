@@ -448,3 +448,10 @@
 	color: @fg_primary;
 	font-size: 13px;
 }
+
+/* Preferences */
+
+.pref-label {
+	color: @fg_primary;
+	font-size: 13px;
+}

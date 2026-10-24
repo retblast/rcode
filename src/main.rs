@@ -3,6 +3,7 @@ mod editor;
 mod git;
 mod menu;
 mod palette;
+mod preferences;
 mod resources;
 mod rt;
 mod scan;

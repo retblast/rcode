@@ -14,5 +14,25 @@
 			<default>848</default>
 			<summary>Window height</summary>
 		</key>
+		<key name="show-line-numbers" type="b">
+			<default>true</default>
+			<summary>Show line numbers</summary>
+		</key>
+		<key name="highlight-current-line" type="b">
+			<default>true</default>
+			<summary>Highlight the line with the cursor</summary>
+		</key>
+		<key name="indent-width" type="u">
+			<default>4</default>
+			<summary>Indent width in spaces</summary>
+		</key>
+		<key name="insert-spaces" type="b">
+			<default>true</default>
+			<summary>Insert spaces instead of tabs</summary>
+		</key>
+		<key name="wrap-lines" type="b">
+			<default>false</default>
+			<summary>Wrap long lines</summary>
+		</key>
 	</schema>
 </schemalist>

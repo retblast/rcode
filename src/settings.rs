@@ -31,12 +31,58 @@ impl Settings {
 		}
 	}
 
+	fn bool_or(&self, key: &str, default: bool) -> bool {
+		match &self.inner {
+			Some(settings) => settings.boolean(key),
+			None => default,
+		}
+	}
+
+	fn uint_or(&self, key: &str, default: u32) -> u32 {
+		match &self.inner {
+			Some(settings) => settings.uint(key),
+			None => default,
+		}
+	}
+
+	/// The underlying GSettings object, for property bindings.
+	pub fn inner(&self) -> Option<&gio::Settings> {
+		self.inner.as_ref()
+	}
+
 	pub fn window_width(&self) -> i32 {
 		self.int_or("window-width", DEFAULT_WINDOW_WIDTH)
 	}
 
 	pub fn window_height(&self) -> i32 {
 		self.int_or("window-height", DEFAULT_WINDOW_HEIGHT)
+	}
+
+	pub fn show_line_numbers(&self) -> bool {
+		self.bool_or("show-line-numbers", true)
+	}
+
+	pub fn highlight_current_line(&self) -> bool {
+		self.bool_or("highlight-current-line", true)
+	}
+
+	pub fn indent_width(&self) -> u32 {
+		self.uint_or("indent-width", 4)
+	}
+
+	pub fn insert_spaces(&self) -> bool {
+		self.bool_or("insert-spaces", true)
+	}
+
+	pub fn wrap_lines(&self) -> bool {
+		self.bool_or("wrap-lines", false)
+	}
+
+	pub fn set_window_size(&self, width: i32, height: i32) {
+		if let Some(settings) = &self.inner {
+			settings.set_int("window-width", width).ok();
+			settings.set_int("window-height", height).ok();
+		}
 	}
 }
 
@@ -51,7 +97,6 @@ mod tests {
 		assert_eq!(DEFAULT_WINDOW_WIDTH, 1280);
 		assert_eq!(DEFAULT_WINDOW_HEIGHT, 848);
 	}
-
 	#[test]
 	fn works_with_and_without_schema() {
 		let settings = Settings::load();
@@ -61,11 +106,19 @@ mod tests {
 			assert!(settings.inner.is_some(), "schema should load in the dev shell");
 			assert_eq!(settings.window_width(), 1280);
 			assert_eq!(settings.window_height(), 848);
+			assert!(settings.show_line_numbers());
+			assert!(settings.highlight_current_line());
+			assert_eq!(settings.indent_width(), 4);
+			assert!(settings.insert_spaces());
+			assert!(!settings.wrap_lines());
 		} else {
 			// Without the schema the app falls back to the in-code defaults.
 			assert!(settings.inner.is_none());
 			assert_eq!(settings.window_width(), DEFAULT_WINDOW_WIDTH);
 			assert_eq!(settings.window_height(), DEFAULT_WINDOW_HEIGHT);
+			assert!(settings.show_line_numbers());
+			assert!(settings.insert_spaces());
+			assert!(!settings.wrap_lines());
 		}
 	}
 }

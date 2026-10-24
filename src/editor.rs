@@ -134,6 +134,7 @@ pub fn init(window: &crate::window::RcodeWindow) {
 	let stack = gtk4::Stack::new();
 	let view = sourceview5::View::new();
 	configure_view(&view);
+	bind_editor_settings(&view);
 	let scrolled = gtk4::ScrolledWindow::new();
 	scrolled.set_child(Some(&view));
 	scrolled.set_vexpand(true);
@@ -152,6 +153,7 @@ pub fn init(window: &crate::window::RcodeWindow) {
 	let right_stack = gtk4::Stack::new();
 	let right_view = sourceview5::View::new();
 	configure_view(&right_view);
+	bind_editor_settings(&right_view);
 	let right_scrolled = gtk4::ScrolledWindow::new();
 	right_scrolled.set_child(Some(&right_view));
 	right_scrolled.set_vexpand(true);
@@ -282,6 +284,41 @@ fn configure_view(view: &sourceview5::View) {
 	view.set_auto_indent(true);
 	view.add_css_class("rcode-view");
 	view.set_monospace(true);
+}
+
+/// Bind the view's editor properties to dconf. Changes apply live, both
+/// from the Preferences dialog and from `gsettings` on the command line.
+fn bind_editor_settings(view: &sourceview5::View) {
+	let Some(settings) = crate::settings::Settings::load().inner().cloned() else {
+		return;
+	};
+	settings
+		.bind("show-line-numbers", view, "show-line-numbers")
+		.build();
+	settings
+		.bind("highlight-current-line", view, "highlight-current-line")
+		.build();
+	settings.bind("indent-width", view, "indent-width").build();
+	settings
+		.bind("insert-spaces", view, "insert-spaces-instead-of-tabs")
+		.build();
+	// Wrap mode is an enum property; a bool key maps through a manual
+	// connection instead of gio's automatic binding.
+	view.set_wrap_mode(if crate::settings::Settings::load().wrap_lines() {
+		gtk4::WrapMode::Word
+	} else {
+		gtk4::WrapMode::None
+	});
+	{
+		let view = view.clone();
+		settings.connect_changed(Some("wrap-lines"), move |gsettings, _| {
+			view.set_wrap_mode(if gsettings.boolean("wrap-lines") {
+				gtk4::WrapMode::Word
+			} else {
+				gtk4::WrapMode::None
+			});
+		});
+	}
 }
 
 /// The centered "no file selected" state (report §5), with the
