@@ -257,3 +257,121 @@
 }
 
 /* TEMPORARY DIAGNOSTIC */
+
+/* Tab strip */
+
+.tab-button {
+	margin-top: 8px;
+	margin-bottom: 8px;
+	margin-end: 8px;
+	padding: 0 12px;
+	min-height: 24px;
+	border-radius: 6px;
+	background: transparent;
+}
+
+.tab-button.tab-active {
+	background: @bg_window;
+}
+
+.tab-label {
+	color: @fg_secondary;
+	font-size: 13px;
+}
+
+.tab-button.tab-active .tab-label {
+	color: @fg_primary;
+	font-weight: 700;
+}
+
+.tab-close {
+	padding: 2px;
+	background: transparent;
+}
+
+.tab-strip .new-tab-button {
+	margin-top: 14px;
+	padding: 4px;
+	background: transparent;
+}
+
+/* Breadcrumb */
+
+.breadcrumb {
+	background: transparent;
+}
+
+.breadcrumb-segment {
+	color: @fg_secondary;
+	font-size: 12px;
+}
+
+.breadcrumb-segment:last-child {
+	color: @fg_primary;
+}
+
+/* Status bar extras */
+
+.status-pill {
+	padding: 4px 10px;
+	border-radius: 6px;
+	background: @bg_control;
+}
+
+.status-pill label {
+	color: @fg_primary;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.status-button {
+	padding: 2px 6px;
+	background: transparent;
+}
+
+.status-button label {
+	color: @fg_secondary;
+	font-size: 12px;
+}
+
+/* Editor empty state */
+
+.empty-state {
+	background: @bg_chrome;
+}
+
+.empty-state-icon {
+	background: @bg_control;
+	border-radius: 28px;
+	min-width: 56px;
+	min-height: 56px;
+	padding: 18px;
+}
+
+.empty-state-title {
+	color: @fg_primary;
+	font-size: 15px;
+	font-weight: 700;
+}
+
+.empty-state-body {
+	color: @fg_secondary;
+	font-size: 13px;
+}
+
+.empty-state-button {
+	min-height: 32px;
+	padding: 0 16px;
+	border-radius: 6px;
+	background: @bg_control;
+	margin-top: 6px;
+}
+
+.empty-state-button label {
+	color: @fg_primary;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+/* Source view: the code font follows the user's monospace preference
+ * (features.md item 7); the rule is generated at runtime. */

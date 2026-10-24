@@ -6,7 +6,8 @@ edition = "2021"
 [dependencies]
 gio = "0.20"
 glib = "0.20"
-gtk4 = { version = "0.9", features = ["v4_6"] }
+gtk4 = { version = "0.9", features = ["v4_6", "v4_10"] }
+sourceview5 = "0.9"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "fs", "sync"] }
 
 [build-dependencies]

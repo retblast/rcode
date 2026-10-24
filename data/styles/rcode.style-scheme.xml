@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	rcodE color scheme for GtkSourceView.
+	Maps the design tokens (docs/design reports) onto the generic
+	"def:" style categories that language files reference.
+-->
+<style-scheme id="rcode" name="rcode" version="1.0">
+	<author>rcodE</author>
+
+	<color name="fg" value="#2E3436"/>
+	<color name="keyword" value="#813D9C"/>
+	<color name="function" value="#1A5FB4"/>
+	<color name="string" value="#1B7D3B"/>
+	<color name="comment" value="#888C8D"/>
+
+	<style name="text" foreground="fg"/>
+	<style name="def:keyword" foreground="keyword"/>
+	<style name="def:string" foreground="string"/>
+	<style name="def:comment" foreground="comment"/>
+	<style name="def:function" foreground="function"/>
+	<style name="def:constant" foreground="keyword"/>
+	<style name="def:number" foreground="fg"/>
+	<style name="def:type" foreground="fg"/>
+	<style name="def:identifier" foreground="fg"/>
+	<style name="def:operator" foreground="fg"/>
+	<style name="def:preprocessor" foreground="keyword"/>
+	<style name="def:special-char" foreground="string"/>
+	<style name="def:doc-comment-element" foreground="comment"/>
+	<style name="def:net-comment" foreground="comment"/>
+	<style name="search-match" background="#D4E3F6"/>
+	<style name="current-line" background="#F1F6FC"/>
+	<style name="line-numbers" foreground="#939799"/>
+	<style name="cursor" foreground="#2E3436"/>
+</style-scheme>

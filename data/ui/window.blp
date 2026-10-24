@@ -199,8 +199,10 @@ template $RcodeWindow : Gtk.ApplicationWindow {
 
 				styles ["header-band"]
 
-				Gtk.Box tabs_spacer {
+				Gtk.Box tab_strip {
 					hexpand: true;
+
+					styles ["tab-strip"]
 				}
 
 				Gtk.MenuButton menu_button {
@@ -212,7 +214,16 @@ template $RcodeWindow : Gtk.ApplicationWindow {
 			}
 
 			Gtk.Box breadcrumb_row {
+				height-request: 28;
+
 				styles ["breadcrumb-row"]
+
+				Gtk.Box breadcrumb {
+					valign: center;
+					margin-start: 23;
+
+					styles ["breadcrumb"]
+				}
 			}
 
 			Gtk.Box editor_area {
@@ -220,6 +231,16 @@ template $RcodeWindow : Gtk.ApplicationWindow {
 				vexpand: true;
 
 				styles ["editor-area"]
+
+				Gtk.Paned editor_paned {
+					hexpand: true;
+					vexpand: true;
+					position: 502;
+
+					start-child: Gtk.Box left_pane {
+						orientation: vertical;
+					};
+				}
 			}
 
 			Gtk.Box status_bar {
@@ -237,6 +258,82 @@ template $RcodeWindow : Gtk.ApplicationWindow {
 					valign: center;
 
 					styles ["status-text"]
+				}
+
+				Gtk.Image error_icon {
+					margin-start: 34;
+					valign: center;
+				}
+
+				Gtk.Label error_count {
+					label: "0";
+					margin-start: 6;
+					valign: center;
+
+					styles ["status-text"]
+				}
+
+				Gtk.Image warning_icon {
+					margin-start: 18;
+					valign: center;
+				}
+
+				Gtk.Label warning_count {
+					label: "0";
+					margin-start: 6;
+					valign: center;
+
+					styles ["status-text"]
+				}
+
+				Gtk.Box status_spacer {
+					hexpand: true;
+				}
+
+				Gtk.Label cursor_label {
+					label: "";
+					valign: center;
+
+					styles ["status-text"]
+				}
+
+				Gtk.Label spaces_label {
+					label: "Spaces: 4";
+					margin-start: 22;
+					valign: center;
+
+					styles ["status-text"]
+				}
+
+				Gtk.Label encoding_label {
+					label: "UTF-8";
+					margin-start: 22;
+					valign: center;
+
+					styles ["status-text"]
+				}
+
+				Gtk.Label eol_label {
+					label: "LF";
+					margin-start: 18;
+					valign: center;
+
+					styles ["status-text"]
+				}
+
+				Gtk.Button language_button {
+					valign: center;
+					margin-start: 18;
+
+					styles ["flat", "status-button"]
+				}
+
+				Gtk.Button memory_button {
+					valign: center;
+					margin-start: 18;
+					margin-end: 18;
+
+					styles ["status-pill"]
 				}
 			}
 		}

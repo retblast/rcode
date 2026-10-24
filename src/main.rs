@@ -1,11 +1,14 @@
 mod app;
+mod editor;
 mod git;
 mod menu;
 mod resources;
 mod rt;
 mod scan;
-mod sidebar;
 mod settings;
+mod sidebar;
+mod tabs;
+mod tabstrip;
 mod window;
 
 fn main() -> glib::ExitCode {

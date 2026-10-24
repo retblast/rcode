@@ -18,6 +18,32 @@ mod imp {
 		#[template_child]
 		pub branch_label: TemplateChild<gtk4::Label>,
 		#[template_child]
+		pub tab_strip: TemplateChild<gtk4::Box>,
+		#[template_child]
+		pub breadcrumb: TemplateChild<gtk4::Box>,
+		#[template_child]
+		pub left_pane: TemplateChild<gtk4::Box>,
+		#[template_child]
+		pub error_icon: TemplateChild<gtk4::Image>,
+		#[template_child]
+		pub error_count: TemplateChild<gtk4::Label>,
+		#[template_child]
+		pub warning_icon: TemplateChild<gtk4::Image>,
+		#[template_child]
+		pub warning_count: TemplateChild<gtk4::Label>,
+		#[template_child]
+		pub cursor_label: TemplateChild<gtk4::Label>,
+		#[template_child]
+		pub spaces_label: TemplateChild<gtk4::Label>,
+		#[template_child]
+		pub encoding_label: TemplateChild<gtk4::Label>,
+		#[template_child]
+		pub eol_label: TemplateChild<gtk4::Label>,
+		#[template_child]
+		pub language_button: TemplateChild<gtk4::Button>,
+		#[template_child]
+		pub memory_button: TemplateChild<gtk4::Button>,
+		#[template_child]
 		pub close_button: TemplateChild<gtk4::Button>,
 		#[template_child]
 		pub title_chevron: TemplateChild<gtk4::Image>,
@@ -42,6 +68,8 @@ mod imp {
 		#[template_child]
 		pub nav_plugins: TemplateChild<gtk4::ToggleButton>,
 		pub sidebar: RefCell<crate::sidebar::Sidebar>,
+		pub tabs: RefCell<crate::tabs::Tabs>,
+		pub editor: RefCell<crate::editor::Editor>,
 		pub mode: Cell<crate::app::UsageMode>,
 	}
 
@@ -106,6 +134,7 @@ impl RcodeWindow {
 			.set_paintable(Some(&design_paintable("git-branch", 13)));
 
 		crate::sidebar::init(&window);
+		crate::editor::init(&window);
 		window.load_git_status();
 
 		window

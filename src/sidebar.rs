@@ -148,7 +148,7 @@ fn set_path_label(window: &crate::window::RcodeWindow, root: &Path) {
 }
 
 /// Rebuild the visible rows from state.
-fn rebuild(window: &crate::window::RcodeWindow) {
+pub fn rebuild(window: &crate::window::RcodeWindow) {
 	let rows = {
 		let sidebar = window.imp().sidebar.borrow();
 		visible_rows(&sidebar.state)
@@ -297,11 +297,10 @@ pub fn toggle_dir(window: &crate::window::RcodeWindow, path: PathBuf) {
 	);
 }
 
-/// Select a file row. Opening the file in the editor is wired with the
-/// editor milestone; the selection is the tree state meanwhile.
+/// Open a file row. Opening the file in the editor is the tree's
+/// click behavior; the tree selection follows the active tab.
 pub fn select_file(window: &crate::window::RcodeWindow, path: PathBuf) {
-	window.imp().sidebar.borrow_mut().state.selected = Some(path);
-	rebuild(window);
+	crate::editor::open_file(window, path);
 }
 
 /// Replace the git change letters and refresh the badges.

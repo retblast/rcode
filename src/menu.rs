@@ -25,6 +25,12 @@ pub enum Action {
 	NewWindow,
 	/// Closes the window the menu belongs to.
 	CloseWindow,
+	/// Opens a file through the system file dialog.
+	OpenFile,
+	/// Saves every open file with a real path.
+	SaveAll,
+	/// Saves the active file.
+	Save,
 	/// The milestone that owns this feature wires it up later.
 	Placeholder,
 }
@@ -42,7 +48,7 @@ pub const PRIMARY: [Item; 9] = [
 	Item { label: "New window", right: Some(Right::Accel("Ctrl+Shift+N")), action: Action::NewWindow },
 	Item { label: "Open project…", right: Some(Right::Accel("Ctrl+O")), action: Action::Placeholder },
 	Item { label: "Close window", right: Some(Right::Accel("Ctrl+Shift+W")), action: Action::CloseWindow },
-	Item { label: "Save all", right: Some(Right::Accel("Ctrl+S")), action: Action::Placeholder },
+	Item { label: "Save all", right: Some(Right::Accel("Ctrl+S")), action: Action::SaveAll },
 	Item { label: "Preferences", right: Some(Right::Accel("Ctrl+,")), action: Action::Placeholder },
 	Item { label: "Plugins", right: Some(Right::Hint("3 active")), action: Action::Placeholder },
 	Item { label: "Keyboard shortcuts", right: Some(Right::Accel("Ctrl+K Ctrl+S")), action: Action::Placeholder },
@@ -56,9 +62,9 @@ pub const PRIMARY: [Item; 9] = [
 /// their milestone wires them.
 pub const ALTERNATE: [Item; 9] = [
 	Item { label: "New tab", right: Some(Right::Accel("Ctrl+T")), action: Action::Placeholder },
-	Item { label: "Open file…", right: None, action: Action::Placeholder },
+	Item { label: "Open file…", right: None, action: Action::OpenFile },
 	Item { label: "Close tab", right: Some(Right::Accel("Ctrl+W")), action: Action::Placeholder },
-	Item { label: "Save", right: None, action: Action::Placeholder },
+	Item { label: "Save", right: None, action: Action::Save },
 	Item { label: "Toggle usage mode", right: None, action: Action::Placeholder },
 	Item { label: "Reload plugins", right: None, action: Action::Placeholder },
 	Item { label: "Command palette", right: Some(Right::Accel("Ctrl+P")), action: Action::Placeholder },
@@ -198,6 +204,44 @@ fn row(item: &Item) -> gtk4::Button {
 				}
 			});
 		}
+		Action::OpenFile => {
+			button.connect_clicked(|b| {
+				let Some(root) = b.root() else {
+					return;
+				};
+				let Some(window) = root.downcast_ref::<crate::window::RcodeWindow>().cloned() else {
+					return;
+				};
+				let dialog = gtk4::FileDialog::new();
+				dialog.set_title("Open File");
+				let window_for_dialog = window.clone();
+				dialog.open(Some(&window_for_dialog), None::<&gio::Cancellable>, move |result| {
+					if let Ok(file) = result {
+						if let Some(path) = file.path() {
+							crate::editor::open_file(&window, path);
+						}
+					}
+				});
+			});
+		}
+		Action::SaveAll => {
+			button.connect_clicked(|b| {
+				if let Some(root) = b.root() {
+					if let Some(window) = root.downcast_ref::<crate::window::RcodeWindow>() {
+						crate::editor::save_all(window);
+					}
+				}
+			});
+		}
+		Action::Save => {
+			button.connect_clicked(|b| {
+				if let Some(root) = b.root() {
+					if let Some(window) = root.downcast_ref::<crate::window::RcodeWindow>() {
+						crate::editor::save_active(window);
+					}
+				}
+			});
+		}
 		Action::Placeholder => {
 			// Wired when the owning milestone lands.
 		}
@@ -274,13 +318,17 @@ mod tests {
 	}
 
 	#[test]
-	fn implemented_actions_live_in_the_primary_set() {
-		// The alternate rows are all placeholders until their milestones
-		// wire them; the primary rows for New/Close window are real now.
+	fn implemented_actions_live_where_expected() {
+		// Primary: New window, Save all. Alternate: Open file, Save.
 		assert_eq!(PRIMARY[0].action, Action::NewWindow);
 		assert_eq!(PRIMARY[2].action, Action::CloseWindow);
-		for item in ALTERNATE.iter() {
-			assert_eq!(item.action, Action::Placeholder);
+		assert_eq!(PRIMARY[3].action, Action::SaveAll);
+		assert_eq!(ALTERNATE[1].action, Action::OpenFile);
+		assert_eq!(ALTERNATE[3].action, Action::Save);
+		for (index, item) in ALTERNATE.iter().enumerate() {
+			if index != 1 && index != 3 {
+				assert_eq!(item.action, Action::Placeholder);
+			}
 		}
 	}
 }
