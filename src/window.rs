@@ -6,7 +6,7 @@ use crate::git::GitProvider;
 mod imp {
 	use gtk4::subclass::prelude::*;
 	use gtk4::{glib, ApplicationWindow, CompositeTemplate};
-	use std::cell::Cell;
+	use std::cell::{Cell, RefCell};
 
 	#[derive(CompositeTemplate, Default)]
 	#[template(resource = "/io/github/retblast/rcode/ui/window.ui")]
@@ -17,6 +17,31 @@ mod imp {
 		pub branch_icon: TemplateChild<gtk4::Image>,
 		#[template_child]
 		pub branch_label: TemplateChild<gtk4::Label>,
+		#[template_child]
+		pub close_button: TemplateChild<gtk4::Button>,
+		#[template_child]
+		pub title_chevron: TemplateChild<gtk4::Image>,
+		#[template_child]
+		pub search_button: TemplateChild<gtk4::Button>,
+		#[template_child]
+		pub sidebar_stack: TemplateChild<gtk4::Stack>,
+		#[template_child]
+		pub new_file_button: TemplateChild<gtk4::Button>,
+		#[template_child]
+		pub options_button: TemplateChild<gtk4::Button>,
+		#[template_child]
+		pub sidebar_list: TemplateChild<gtk4::ListBox>,
+		#[template_child]
+		pub plugins_dot: TemplateChild<gtk4::Image>,
+		#[template_child]
+		pub project_path_label: TemplateChild<gtk4::Label>,
+		#[template_child]
+		pub nav_files: TemplateChild<gtk4::ToggleButton>,
+		#[template_child]
+		pub nav_outline: TemplateChild<gtk4::ToggleButton>,
+		#[template_child]
+		pub nav_plugins: TemplateChild<gtk4::ToggleButton>,
+		pub sidebar: RefCell<crate::sidebar::Sidebar>,
 		pub mode: Cell<crate::app::UsageMode>,
 	}
 
@@ -74,61 +99,62 @@ impl RcodeWindow {
 		menu_button.set_child(Some(&design_icon("hamburger", 13)));
 		menu_button.set_popover(Some(&crate::menu::popover()));
 
-		window.imp().branch_icon.get().set_paintable(Some(
-			&gtk4::IconPaintable::for_file(
-				&gio::File::for_uri("resource:///io/github/retblast/rcode/icons/git-branch.svg"),
-				13,
-				1,
-			),
-		));
+		window
+			.imp()
+			.branch_icon
+			.get()
+			.set_paintable(Some(&design_paintable("git-branch", 13)));
 
-		window.load_git_branch();
+		crate::sidebar::init(&window);
+		window.load_git_status();
 
 		window
 	}
 
-	/// Fill the status bar with the git branch of the current directory.
+	/// Fill the status bar with the git branch and hand the per-file
+	/// change letters to the tree badges.
 	///
-	/// The subprocess runs on the async runtime and sends the result
-	/// through a oneshot channel. The receiving future runs locally on
-	/// the main context, where it may touch widgets. No repository or
-	/// no branch: the widgets stay hidden.
-	fn load_git_branch(&self) {
-		let icon = self.imp().branch_icon.get().clone();
-		let label = self.imp().branch_label.get().clone();
-		let (sender, receiver) = tokio::sync::oneshot::channel::<Option<String>>();
-		glib::MainContext::default().spawn_local(async move {
-			let Ok(branch) = receiver.await else {
-				return;
-			};
-			match branch {
-				Some(name) => label.set_text(&name),
+	/// The subprocess runs on the async runtime; the result is delivered
+	/// locally on the main context. No repository: the widgets stay
+	/// hidden and the tree shows no badges.
+	fn load_git_status(&self) {
+		let icon = self.imp().branch_icon.get();
+		let label = self.imp().branch_label.get();
+		let window = self.clone();
+		let Ok(directory) = std::env::current_dir() else {
+			return;
+		};
+		crate::rt::offload(
+			async move { crate::git::CliGit::new().status(&directory).await },
+			move |status| match status {
+				Some(status) => {
+					let has_branch = status.branch.is_some();
+					if let Some(branch) = &status.branch {
+						label.set_text(branch);
+					}
+					icon.set_visible(has_branch);
+					label.set_visible(has_branch);
+					crate::sidebar::set_git(&window, status.files);
+				}
 				None => {
 					icon.set_visible(false);
 					label.set_visible(false);
 				}
-			}
-		});
-		let Ok(directory) = std::env::current_dir() else {
-			return;
-		};
-		crate::rt::runtime().spawn(async move {
-			let status = crate::git::CliGit::new().status(&directory).await;
-			let branch = status.and_then(|status| status.branch);
-			let _ = sender.send(branch);
-		});
+			},
+		)
 	}
 }
 
-/// A design icon rendered straight from the gresource.
-///
-/// IconPaintable::for_file scales the extracted SVG to the requested
-/// size without going through an icon theme or a pixbuf SVG loader.
-fn design_icon(name: &str, size: i32) -> gtk4::Image {
+/// A design icon paintable, rendered straight from the gresource.
+pub(crate) fn design_paintable(name: &str, size: i32) -> gtk4::IconPaintable {
 	let uri = format!("resource:///io/github/retblast/rcode/icons/{name}.svg");
 	let file = gio::File::for_uri(&uri);
-	let paintable = gtk4::IconPaintable::for_file(&file, size, 1);
-	gtk4::Image::from_paintable(Some(&paintable))
+	gtk4::IconPaintable::for_file(&file, size, 1)
+}
+
+/// A design icon as an image.
+pub(crate) fn design_icon(name: &str, size: i32) -> gtk4::Image {
+	gtk4::Image::from_paintable(Some(&design_paintable(name, size)))
 }
 
 /// Open a new window with the same mode as an existing one.

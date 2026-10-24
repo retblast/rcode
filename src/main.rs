@@ -3,6 +3,8 @@ mod git;
 mod menu;
 mod resources;
 mod rt;
+mod scan;
+mod sidebar;
 mod settings;
 mod window;
 

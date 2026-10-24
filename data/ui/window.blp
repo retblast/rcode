@@ -17,24 +17,173 @@ template $RcodeWindow : Gtk.ApplicationWindow {
 				height-request: 56;
 
 				styles ["sidebar-header"]
+
+				Gtk.Button close_button {
+					valign: center;
+					margin-start: 12;
+
+					styles ["round-button"]
+				}
+
+				Gtk.Label title_label {
+					label: "rcodE";
+					valign: center;
+					margin-start: 26;
+
+					styles ["sidebar-title"]
+				}
+
+				Gtk.Image title_chevron {
+					valign: center;
+					margin-start: 4;
+				}
+
+				Gtk.Box header_spacer {
+					hexpand: true;
+				}
+
+				Gtk.Button search_button {
+					valign: center;
+					margin-end: 21;
+
+					styles ["flat", "icon-button"]
+				}
 			}
 
-			Gtk.Box sidebar_body {
-				orientation: vertical;
-				hexpand: true;
+			Gtk.Stack sidebar_stack {
 				vexpand: true;
 
-				styles ["sidebar-body"]
-			}
+				styles ["sidebar-stack"]
 
-			Gtk.Box sidebar_footer {
-				styles ["sidebar-footer"]
+				Gtk.StackPage {
+					name: "files";
+
+					child: Gtk.Box files_page {
+						orientation: vertical;
+						hexpand: true;
+
+						Gtk.Box section_row {
+							height-request: 40;
+
+							Gtk.Label section_label {
+								label: "Project files";
+								valign: center;
+								margin-start: 21;
+
+								styles ["section-label"]
+							}
+
+							Gtk.Box section_spacer {
+								hexpand: true;
+							}
+
+							Gtk.Button new_file_button {
+								valign: center;
+
+								styles ["flat", "icon-button"]
+							}
+
+							Gtk.Button options_button {
+								valign: center;
+								margin-end: 21;
+
+								styles ["flat", "icon-button"]
+							}
+						}
+
+						Gtk.ScrolledWindow tree_scroll {
+							vexpand: true;
+
+							Gtk.ListBox sidebar_list {
+								styles ["project-tree"]
+							}
+						}
+
+						Gtk.Box sidebar_footer {
+							orientation: vertical;
+
+							styles ["sidebar-footer"]
+
+							Gtk.Box plugin_count_row {
+								height-request: 30;
+
+								Gtk.Image plugins_dot {
+									margin-start: 19;
+									valign: center;
+								}
+
+								Gtk.Label plugins_label {
+									label: "0 plugins active";
+									valign: center;
+									margin-start: 8;
+
+									styles ["plugin-count"]
+								}
+							}
+
+							Gtk.Label project_path_label {
+								halign: start;
+								margin-start: 20;
+								margin-bottom: 12;
+
+								styles ["project-path"]
+							}
+						}
+					};
+				}
+
+				Gtk.StackPage {
+					name: "outline";
+
+					child: Gtk.Box outline_page {
+					};
+				}
+
+				Gtk.StackPage {
+					name: "plugins";
+
+					child: Gtk.Box plugins_page {
+					};
+				}
 			}
 
 			Gtk.Box sidebar_nav {
 				height-request: 39;
 
 				styles ["sidebar-nav"]
+
+				Gtk.ToggleButton nav_files {
+					hexpand: true;
+					valign: center;
+					margin-top: 5;
+					margin-bottom: 6;
+					margin-start: 6;
+					margin-end: 3;
+
+					styles ["nav-button"]
+				}
+
+				Gtk.ToggleButton nav_outline {
+					hexpand: true;
+					valign: center;
+					margin-top: 5;
+					margin-bottom: 6;
+					margin-start: 2;
+					margin-end: 2;
+
+					styles ["nav-button"]
+				}
+
+				Gtk.ToggleButton nav_plugins {
+					hexpand: true;
+					valign: center;
+					margin-top: 5;
+					margin-bottom: 6;
+					margin-start: 3;
+					margin-end: 6;
+
+					styles ["nav-button"]
+				}
 			}
 		}
 
@@ -50,7 +199,7 @@ template $RcodeWindow : Gtk.ApplicationWindow {
 
 				styles ["header-band"]
 
-				Gtk.Box header_spacer {
+				Gtk.Box tabs_spacer {
 					hexpand: true;
 				}
 

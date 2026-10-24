@@ -75,6 +75,121 @@
 	font-size: 12px;
 }
 
+/* Sidebar header */
+
+.sidebar-title {
+	color: @fg_primary;
+	font-size: 15px;
+	font-weight: 700;
+}
+
+.round-button {
+	min-width: 28px;
+	min-height: 28px;
+	padding: 0;
+	border-radius: 14px;
+	background: @bg_control;
+}
+
+.icon-button {
+	padding: 6px;
+}
+
+/* Files page */
+
+.section-label {
+	color: @fg_secondary;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.project-tree {
+	background: transparent;
+}
+
+/* The ListBox wraps every row in its own node that the theme paints;
+ * neutralize it so only the row button shows. */
+.project-tree row {
+	background: transparent;
+	padding: 0;
+	margin: 0;
+}
+
+.tree-row {
+	margin: 0 8px;
+	min-height: 30px;
+	padding: 0;
+	border-radius: 6px;
+	background: transparent;
+	outline-style: none;
+}
+
+.tree-row:hover {
+	background: rgba(0, 0, 0, 0.05);
+}
+
+.tree-row.tree-selected {
+	background: @bg_selected;
+}
+
+.tree-label {
+	color: @fg_primary;
+	font-size: 13px;
+}
+
+.tree-label.tree-selected {
+	color: @accent_strong;
+	font-weight: 700;
+}
+
+.tree-badge {
+	color: @fg_secondary;
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.tree-badge.tree-selected {
+	color: @accent_strong;
+}
+
+.sidebar-footer {
+	padding-top: 8px;
+}
+
+.plugin-count {
+	color: @fg_secondary;
+	font-size: 12px;
+}
+
+.project-path {
+	color: @fg_tertiary;
+	font-size: 11px;
+}
+
+/* Sidebar switcher. ToggleButtons carry the theme's .toggle class, so
+ * the selectors include the parent for the needed specificity. */
+
+.sidebar-nav .nav-button {
+	min-height: 28px;
+	padding: 0;
+	border-radius: 6px;
+	background: transparent;
+}
+
+.sidebar-nav .nav-button:checked {
+	background: @bg_selected;
+}
+
+.nav-label {
+	color: @fg_secondary;
+	font-size: 12px;
+}
+
+.sidebar-nav .nav-button:checked .nav-label {
+	color: @accent_strong;
+	font-weight: 700;
+}
+
 /* Application menu */
 
 .menu-button {
@@ -132,3 +247,13 @@
 	min-height: 1px;
 	background-color: @line_color;
 }
+
+/* The stack and the auto-created viewport both paint theme
+ * backgrounds that would bleed through the transparent tree; clear
+ * them so the sidebar shows through. */
+.sidebar-stack,
+.sidebar-stack viewport {
+	background: transparent;
+}
+
+/* TEMPORARY DIAGNOSTIC */
