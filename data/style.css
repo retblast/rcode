@@ -455,3 +455,20 @@
 	color: @fg_primary;
 	font-size: 13px;
 }
+
+.run-button {
+	min-height: 32px;
+	padding: 0 14px;
+	border-radius: 6px;
+	background: @bg_control;
+}
+
+.run-button:disabled {
+	opacity: 0.5;
+}
+
+.run-button .run-label {
+	color: @fg_primary;
+	font-size: 13px;
+	font-weight: 700;
+}

@@ -20,6 +20,8 @@ mod imp {
 		#[template_child]
 		pub tab_strip: TemplateChild<gtk4::Box>,
 		#[template_child]
+		pub run_button: TemplateChild<gtk4::Button>,
+		#[template_child]
 		pub split_button: TemplateChild<gtk4::Button>,
 		#[template_child]
 		pub breadcrumb: TemplateChild<gtk4::Box>,
@@ -153,6 +155,7 @@ impl RcodeWindow {
 		crate::editor::init(&window);
 		crate::tabstrip::init_strip_hover(&window);
 		crate::palette::init(&window);
+		crate::run::wire(&window);
 		window.load_git_status();
 
 		// Split editor toggle.
@@ -163,6 +166,26 @@ impl RcodeWindow {
 			split_button.connect_clicked(move |_| {
 				if let Some(window) = weak.upgrade() {
 					crate::editor::toggle_split(&window);
+				}
+			});
+		}
+
+		// Run button: content and enabled state from the project type.
+		let run_button = window.imp().run_button.get();
+		{
+			let icon = gtk4::Image::from_paintable(Some(&design_paintable("play", 13)));
+			let label = gtk4::Label::new(Some("Run"));
+			label.add_css_class("run-label");
+			let row = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+			row.append(&icon);
+			row.append(&label);
+			run_button.set_child(Some(&row));
+		}
+		{
+			let weak = window.downgrade();
+			run_button.connect_clicked(move |_| {
+				if let Some(window) = weak.upgrade() {
+					crate::run::launch_clicked(&window);
 				}
 			});
 		}

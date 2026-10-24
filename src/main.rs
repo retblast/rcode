@@ -6,6 +6,7 @@ mod palette;
 mod preferences;
 mod resources;
 mod rt;
+mod run;
 mod scan;
 mod settings;
 mod sidebar;
