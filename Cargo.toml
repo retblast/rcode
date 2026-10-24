@@ -7,6 +7,7 @@ edition = "2021"
 gio = "0.20"
 glib = "0.20"
 gtk4 = { version = "0.9", features = ["v4_6", "v4_10"] }
+nucleo-matcher = "0.3"
 sourceview5 = "0.9"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "fs", "sync"] }
 

@@ -67,6 +67,14 @@ pub fn init(window: &crate::window::RcodeWindow) {
 		.get()
 		.set_paintable(Some(&crate::window::design_paintable("title-chevron", 12)));
 	imp.search_button.get().set_child(Some(&crate::window::design_icon("search", 14)));
+	{
+		let weak = window.downgrade();
+		imp.search_button.get().connect_clicked(move |_| {
+			if let Some(window) = weak.upgrade() {
+				crate::palette::toggle(&window);
+			}
+		});
+	}
 	imp.new_file_button.get().set_child(Some(&crate::window::design_icon("file-plus", 14)));
 	imp.options_button.get().set_child(Some(&crate::window::design_icon("ellipsis", 14)));
 	imp.plugins_dot
@@ -109,7 +117,7 @@ pub fn init(window: &crate::window::RcodeWindow) {
 }
 
 /// The icon name for a file or folder.
-fn icon_for(name: &str, is_dir: bool) -> &'static str {
+pub(crate) fn icon_for(name: &str, is_dir: bool) -> &'static str {
 	if is_dir {
 		return "folder";
 	}

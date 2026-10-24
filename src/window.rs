@@ -74,6 +74,7 @@ mod imp {
 		pub sidebar: RefCell<crate::sidebar::Sidebar>,
 		pub tabs: RefCell<crate::tabs::Tabs>,
 		pub editor: RefCell<crate::editor::Editor>,
+		pub palette_state: RefCell<crate::palette::PaletteState>,
 		pub alt_held: Cell<bool>,
 		pub hovering_split: Cell<bool>,
 		pub mode: Cell<crate::app::UsageMode>,
@@ -142,6 +143,7 @@ impl RcodeWindow {
 		crate::sidebar::init(&window);
 		crate::editor::init(&window);
 		crate::tabstrip::init_strip_hover(&window);
+		crate::palette::init(&window);
 		window.load_git_status();
 
 		// Split editor toggle.
@@ -184,6 +186,29 @@ impl RcodeWindow {
 			});
 		}
 		window.add_controller(controller);
+
+		// Ctrl+P opens the file palette.
+		{
+			let weak = window.downgrade();
+			let shortcut = gtk4::Shortcut::new(
+				Some(
+					gtk4::KeyvalTrigger::new(
+						gtk4::gdk::Key::p,
+						gtk4::gdk::ModifierType::CONTROL_MASK,
+					)
+					.upcast::<gtk4::ShortcutTrigger>(),
+				),
+				Some(gtk4::CallbackAction::new(move |_widget, _args| {
+					if let Some(window) = weak.upgrade() {
+						crate::palette::toggle(&window);
+					}
+					glib::Propagation::Proceed
+				})),
+			);
+			let shortcuts = gtk4::ShortcutController::new();
+			shortcuts.add_shortcut(shortcut);
+			window.add_controller(shortcuts);
+		}
 
 		window
 	}

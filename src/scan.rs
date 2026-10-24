@@ -51,6 +51,32 @@ pub async fn scan_dir(dir: &Path) -> std::io::Result<Vec<Entry>> {
 	Ok(entries)
 }
 
+/// Every file under `dir`, depth-first. `.git` is skipped and
+/// directory symlinks are never followed, so loops are safe. The
+/// listing feeds the file palette.
+pub async fn all_files(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+	let mut files = Vec::new();
+	let mut stack = vec![dir.to_path_buf()];
+	while let Some(current) = stack.pop() {
+		let mut reader = fs::read_dir(&current).await?;
+		while let Some(item) = reader.next_entry().await? {
+			let name = item.file_name().to_string_lossy().into_owned();
+			if name == ".git" {
+				continue;
+			}
+			let file_type = item.file_type().await?;
+			let path = item.path();
+			if file_type.is_dir() {
+				stack.push(path);
+			} else {
+				files.push(path);
+			}
+		}
+	}
+	files.sort();
+	Ok(files)
+}
+
 #[cfg(test)]
 mod tests {
 	use super::*;
@@ -140,6 +166,40 @@ mod tests {
 		let result = scan_dir(&dir).await;
 		fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
 		assert!(result.is_err());
+		let _ = fs::remove_dir_all(&dir);
+	}
+
+	#[tokio::test(flavor = "current_thread")]
+	async fn all_files_walks_the_whole_tree() {
+		let dir = temp_dir("palette");
+		touch(&dir, "top.txt");
+		touch(&dir, "src/harbor/editor.rs");
+		touch(&dir, "docs/design/mock.svg");
+		touch(&dir, ".git/HEAD");
+		touch(&dir, ".gitignore");
+		let files = all_files(&dir).await.unwrap();
+		let names: Vec<String> = files
+			.iter()
+			.map(|p| p.strip_prefix(&dir).unwrap().display().to_string())
+			.collect();
+		assert_eq!(names, [".gitignore", "docs/design/mock.svg", "src/harbor/editor.rs", "top.txt"]);
+		let _ = fs::remove_dir_all(&dir);
+	}
+
+	#[tokio::test(flavor = "current_thread")]
+	async fn all_files_ignores_directory_symlinks() {
+		let dir = temp_dir("palette-links");
+		touch(&dir, "real.txt");
+		#[cfg(unix)]
+		{
+			std::os::unix::fs::symlink(dir.join("self"), dir.join("self")).unwrap();
+		}
+		let files = all_files(&dir).await.unwrap();
+		// The symlink itself is a file entry, but it is never descended
+		// into, so the walk terminates with the real file once.
+		let count = files.iter().filter(|p| p.ends_with("real.txt")).count();
+		assert_eq!(count, 1);
+		assert!(files.len() <= 2);
 		let _ = fs::remove_dir_all(&dir);
 	}
 }

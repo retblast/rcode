@@ -31,6 +31,8 @@ pub enum Action {
 	SaveAll,
 	/// Saves the active file.
 	Save,
+	/// Opens the fuzzy file palette.
+	OpenPalette,
 	/// The milestone that owns this feature wires it up later.
 	Placeholder,
 }
@@ -67,7 +69,7 @@ pub const ALTERNATE: [Item; 9] = [
 	Item { label: "Save", right: None, action: Action::Save },
 	Item { label: "Toggle usage mode", right: None, action: Action::Placeholder },
 	Item { label: "Reload plugins", right: None, action: Action::Placeholder },
-	Item { label: "Command palette", right: Some(Right::Accel("Ctrl+P")), action: Action::Placeholder },
+	Item { label: "Command palette", right: Some(Right::Accel("Ctrl+P")), action: Action::OpenPalette },
 	Item { label: "Report issue", right: None, action: Action::Placeholder },
 	Item { label: "About plugins", right: None, action: Action::Placeholder },
 ];
@@ -242,6 +244,15 @@ fn row(item: &Item) -> gtk4::Button {
 				}
 			});
 		}
+		Action::OpenPalette => {
+			button.connect_clicked(|b| {
+				if let Some(root) = b.root() {
+					if let Some(window) = root.downcast_ref::<crate::window::RcodeWindow>() {
+						crate::palette::toggle(window);
+					}
+				}
+			});
+		}
 		Action::Placeholder => {
 			// Wired when the owning milestone lands.
 		}
@@ -319,14 +330,16 @@ mod tests {
 
 	#[test]
 	fn implemented_actions_live_where_expected() {
-		// Primary: New window, Save all. Alternate: Open file, Save.
+		// Primary: New window, Save all. Alternate: Open file, Save,
+		// Command palette.
 		assert_eq!(PRIMARY[0].action, Action::NewWindow);
 		assert_eq!(PRIMARY[2].action, Action::CloseWindow);
 		assert_eq!(PRIMARY[3].action, Action::SaveAll);
 		assert_eq!(ALTERNATE[1].action, Action::OpenFile);
 		assert_eq!(ALTERNATE[3].action, Action::Save);
+		assert_eq!(ALTERNATE[6].action, Action::OpenPalette);
 		for (index, item) in ALTERNATE.iter().enumerate() {
-			if index != 1 && index != 3 {
+			if index != 1 && index != 3 && index != 6 {
 				assert_eq!(item.action, Action::Placeholder);
 			}
 		}

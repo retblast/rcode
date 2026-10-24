@@ -422,3 +422,29 @@
 	border-radius: 6px;
 	background: #F8E3E4;
 }
+
+/* File palette */
+
+.palette-entry {
+	font-size: 13px;
+	margin: 6px;
+}
+
+.palette-list {
+	background: transparent;
+}
+
+.palette-list row {
+	background: transparent;
+	border-radius: 6px;
+	margin: 0 6px;
+}
+
+.palette-list row:selected {
+	background: @bg_selected;
+}
+
+.palette-label {
+	color: @fg_primary;
+	font-size: 13px;
+}

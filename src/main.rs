@@ -2,6 +2,7 @@ mod app;
 mod editor;
 mod git;
 mod menu;
+mod palette;
 mod resources;
 mod rt;
 mod scan;
