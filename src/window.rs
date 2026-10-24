@@ -20,9 +20,13 @@ mod imp {
 		#[template_child]
 		pub tab_strip: TemplateChild<gtk4::Box>,
 		#[template_child]
+		pub split_button: TemplateChild<gtk4::Button>,
+		#[template_child]
 		pub breadcrumb: TemplateChild<gtk4::Box>,
 		#[template_child]
 		pub left_pane: TemplateChild<gtk4::Box>,
+		#[template_child]
+		pub right_pane: TemplateChild<gtk4::Box>,
 		#[template_child]
 		pub error_icon: TemplateChild<gtk4::Image>,
 		#[template_child]
@@ -70,6 +74,8 @@ mod imp {
 		pub sidebar: RefCell<crate::sidebar::Sidebar>,
 		pub tabs: RefCell<crate::tabs::Tabs>,
 		pub editor: RefCell<crate::editor::Editor>,
+		pub alt_held: Cell<bool>,
+		pub hovering_split: Cell<bool>,
 		pub mode: Cell<crate::app::UsageMode>,
 	}
 
@@ -135,7 +141,49 @@ impl RcodeWindow {
 
 		crate::sidebar::init(&window);
 		crate::editor::init(&window);
+		crate::tabstrip::init_strip_hover(&window);
 		window.load_git_status();
+
+		// Split editor toggle.
+		let split_button = window.imp().split_button.get();
+		split_button.set_child(Some(&design_icon("split", 14)));
+		{
+			let weak = window.downgrade();
+			split_button.connect_clicked(move |_| {
+				if let Some(window) = weak.upgrade() {
+					crate::editor::toggle_split(&window);
+				}
+			});
+		}
+
+		// Track ALT globally: the split tab shows its red close-both
+		// button while ALT is held during hover.
+		let controller = gtk4::EventControllerKey::new();
+		controller.set_propagation_phase(gtk4::PropagationPhase::Capture);
+		{
+			let weak = window.downgrade();
+			controller.connect_key_pressed(move |_, key, _, _| {
+				if matches!(key, gtk4::gdk::Key::Alt_L | gtk4::gdk::Key::Alt_R) {
+					if let Some(window) = weak.upgrade() {
+						window.imp().alt_held.set(true);
+						crate::tabstrip::rebuild_later(&window);
+					}
+				}
+				glib::Propagation::Proceed
+			});
+		}
+		{
+			let weak = window.downgrade();
+			controller.connect_key_released(move |_, key, _, _| {
+				if matches!(key, gtk4::gdk::Key::Alt_L | gtk4::gdk::Key::Alt_R) {
+					if let Some(window) = weak.upgrade() {
+						window.imp().alt_held.set(false);
+						crate::tabstrip::rebuild_later(&window);
+					}
+				}
+			});
+		}
+		window.add_controller(controller);
 
 		window
 	}

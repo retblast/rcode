@@ -263,7 +263,7 @@
 .tab-button {
 	margin-top: 8px;
 	margin-bottom: 8px;
-	margin-end: 8px;
+	margin-right: 8px;
 	padding: 0 12px;
 	min-height: 24px;
 	border-radius: 6px;
@@ -375,3 +375,50 @@
 
 /* Source view: the code font follows the user's monospace preference
  * (features.md item 7); the rule is generated at runtime. */
+
+/* Split editor */
+
+.split-button {
+	min-width: 32px;
+	min-height: 32px;
+	padding: 8px;
+	border-radius: 6px;
+	background: transparent;
+}
+
+.split-button.split-active {
+	background: @bg_control;
+}
+
+/* Two-sided split tab */
+
+.split-tab {
+	margin-top: 8px;
+	margin-bottom: 8px;
+	margin-right: 4px;
+	border-radius: 6px;
+	background: @bg_window;
+}
+
+.split-half {
+	min-width: 0;
+}
+
+.split-half.empty-half {
+	background: @bg_chrome;
+	border-radius: 6px;
+}
+
+.split-divider {
+	background: #D1D1D1;
+	min-width: 1px;
+}
+
+.split-close-both {
+	min-width: 28px;
+	min-height: 28px;
+	margin: 6px 0;
+	padding: 6px;
+	border-radius: 6px;
+	background: #F8E3E4;
+}

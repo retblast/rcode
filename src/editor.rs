@@ -133,29 +133,68 @@ pub fn init(window: &crate::window::RcodeWindow) {
 	let pane = imp.left_pane.get();
 	let stack = gtk4::Stack::new();
 	let view = sourceview5::View::new();
-	view.set_show_line_numbers(true);
-	view.set_highlight_current_line(true);
-	view.set_insert_spaces_instead_of_tabs(true);
-	view.set_tab_width(4);
-	view.set_auto_indent(true);
-	view.add_css_class("rcode-view");
-	view.set_monospace(true);
+	configure_view(&view);
 	let scrolled = gtk4::ScrolledWindow::new();
 	scrolled.set_child(Some(&view));
 	scrolled.set_vexpand(true);
 	stack.add_titled(&scrolled, Some("editor"), "Editor");
 	stack.add_titled(
-		&empty_state(&["Open an existing file or create a new one."]),
+		&empty_state(window, &["Open an existing file or create a new one."]),
 		Some("empty"),
 		"Empty",
 	);
 	stack.set_visible_child_name("empty");
 	pane.append(&stack);
 
+	// The right pane mirrors the left, with the split-specific empty
+	// copy (report §5). It stays hidden until the split is toggled on.
+	let right = imp.right_pane.get();
+	let right_stack = gtk4::Stack::new();
+	let right_view = sourceview5::View::new();
+	configure_view(&right_view);
+	let right_scrolled = gtk4::ScrolledWindow::new();
+	right_scrolled.set_child(Some(&right_view));
+	right_scrolled.set_vexpand(true);
+	right_stack.add_titled(&right_scrolled, Some("editor"), "Editor");
+	right_stack.add_titled(
+		&empty_state(
+			window,
+			&[
+				"Open an existing file or create a new one to populate the",
+				"right side of the split.",
+			],
+		),
+		Some("empty"),
+		"Empty",
+	);
+	right_stack.set_visible_child_name("empty");
+	right.append(&right_stack);
+	right.set_visible(false);
+
 	{
 		let mut editor = imp.editor.borrow_mut();
 		editor.views[0] = Some(view);
 		editor.stacks[0] = Some(stack);
+		editor.views[1] = Some(right_view);
+		editor.stacks[1] = Some(right_stack);
+	}
+
+	// Focus follows the clicked pane.
+	for (view, side) in [
+		(imp.editor.borrow().views[0].clone(), Side::Left),
+		(imp.editor.borrow().views[1].clone(), Side::Right),
+	] {
+		let Some(view) = view else {
+			continue;
+		};
+		let click = gtk4::GestureClick::new();
+		let weak = window.downgrade();
+		click.connect_pressed(move |_, _, _, _| {
+			if let Some(window) = weak.upgrade() {
+				set_focus(&window, side);
+			}
+		});
+		view.add_controller(click);
 	}
 
 	// The code font follows the user's monospace preference.
@@ -234,38 +273,108 @@ fn update_memory(window: &crate::window::RcodeWindow) {
 	}
 }
 
-/// The centered "no file selected" state (report §5).
-pub fn empty_state(lines: &[&str]) -> gtk4::Widget {
+/// Shared view configuration.
+fn configure_view(view: &sourceview5::View) {
+	view.set_show_line_numbers(true);
+	view.set_highlight_current_line(true);
+	view.set_insert_spaces_instead_of_tabs(true);
+	view.set_tab_width(4);
+	view.set_auto_indent(true);
+	view.add_css_class("rcode-view");
+	view.set_monospace(true);
+}
+
+/// The centered "no file selected" state (report §5), with the
+/// Open file and New file actions.
+pub fn empty_state(window: &crate::window::RcodeWindow, lines: &[&str]) -> gtk4::Widget {
 	let column = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
 	column.set_hexpand(true);
 	column.set_vexpand(true);
-	column.set_halign(gtk4::Align::Center);
-	column.set_valign(gtk4::Align::Center);
 	column.add_css_class("empty-state");
+
+	let inner = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
+	inner.set_halign(gtk4::Align::Center);
+	inner.set_valign(gtk4::Align::Center);
 
 	let icon_holder = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
 	icon_holder.add_css_class("empty-state-icon");
+	icon_holder.set_size_request(56, 56);
 	icon_holder.set_halign(gtk4::Align::Center);
 	icon_holder.append(&gtk4::Image::from_paintable(Some(
 		&crate::window::design_paintable("file", 20),
 	)));
-	column.append(&icon_holder);
+	inner.append(&icon_holder);
 
 	let title = gtk4::Label::new(Some("No file selected"));
 	title.add_css_class("empty-state-title");
-	column.append(&title);
+	title.set_halign(gtk4::Align::Center);
+	inner.append(&title);
 
 	for line in lines {
 		let body = gtk4::Label::new(Some(line));
 		body.add_css_class("empty-state-body");
-		column.append(&body);
+		body.set_halign(gtk4::Align::Center);
+		inner.append(&body);
 	}
 
 	let buttons = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
 	buttons.set_halign(gtk4::Align::Center);
 	buttons.set_margin_top(12);
-	column.append(&buttons);
+
+	let open = gtk4::Button::new();
+	open.add_css_class("empty-state-button");
+	{
+		let icon = gtk4::Image::from_paintable(Some(&crate::window::design_paintable("folder-open", 14)));
+		let label = gtk4::Label::new(Some("Open file"));
+		let row = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+		row.append(&icon);
+		row.append(&label);
+		open.set_child(Some(&row));
+		let weak = window.downgrade();
+		open.connect_clicked(move |_| {
+			if let Some(window) = weak.upgrade() {
+				crate::editor::pick_and_open(&window);
+			}
+		});
+	}
+	buttons.append(&open);
+
+	let new = gtk4::Button::new();
+	new.add_css_class("empty-state-button");
+	{
+		let icon = gtk4::Image::from_paintable(Some(&crate::window::design_paintable("file-plus", 14)));
+		let label = gtk4::Label::new(Some("New file"));
+		let row = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+		row.append(&icon);
+		row.append(&label);
+		new.set_child(Some(&row));
+		let weak = window.downgrade();
+		new.connect_clicked(move |_| {
+			if let Some(window) = weak.upgrade() {
+				crate::editor::new_untitled(&window);
+			}
+		});
+	}
+	buttons.append(&new);
+
+	inner.append(&buttons);
+	column.append(&inner);
 	column.upcast()
+}
+
+/// Ask for a file and open it.
+pub fn pick_and_open(window: &crate::window::RcodeWindow) {
+	let window = window.clone();
+	let dialog = gtk4::FileDialog::new();
+	dialog.set_title("Open File");
+	let window_for_dialog = window.clone();
+	dialog.open(Some(&window_for_dialog), None::<&gio::Cancellable>, move |result| {
+		if let Ok(file) = result {
+			if let Some(path) = file.path() {
+				crate::editor::open_file(&window, path);
+			}
+		}
+	});
 }
 
 /// Open a file into a tab, loading its content asynchronously.
@@ -308,7 +417,7 @@ pub fn new_untitled(window: &crate::window::RcodeWindow) {
 	let id = window.imp().tabs.borrow_mut().open(&path);
 	install_buffer(window, id, "");
 	window.imp().tabs.borrow_mut().set_dirty(id, true);
-	after_activation(window);
+	defer_after_activation(window);
 }
 
 fn install_buffer(window: &crate::window::RcodeWindow, id: tabs::Id, text: &str) {
@@ -370,26 +479,90 @@ fn after_activation(window: &crate::window::RcodeWindow) {
 	update_tree_selection(window);
 }
 
+/// Like `after_activation`, but off the current event: rebuilding the
+/// strip while the clicked widget is still handling its press breaks
+/// GDK crossing invariants.
+fn defer_after_activation(window: &crate::window::RcodeWindow) {
+	let window = window.clone();
+	glib::idle_add_local_once(move || {
+		after_activation(&window);
+	});
+}
+
 fn sync_panes(window: &crate::window::RcodeWindow) {
 	let imp = window.imp();
-	let left_id = {
+	let (left_id, right_id, split_on) = {
 		let tabs = imp.tabs.borrow();
-		tabs.pane_file(Side::Left)
+		(tabs.pane_file(Side::Left), tabs.pane_file(Side::Right), tabs.is_split())
 	};
+	imp.right_pane.get().set_visible(split_on);
 	let editor = imp.editor.borrow();
-	let (Some(view), Some(stack)) = (editor.views[0].clone(), editor.stacks[0].clone()) else {
-		return;
-	};
-	match left_id {
-		Some(id) => {
-			let buffer = editor.buffers.get(&id).cloned();
-			if buffer.is_some() {
-				view.set_buffer(buffer.as_ref());
-				stack.set_visible_child_name("editor");
+	for (side, id) in [(Side::Left, left_id), (Side::Right, right_id)] {
+		let index = match side {
+			Side::Left => 0,
+			Side::Right => 1,
+		};
+		let (Some(view), Some(stack)) = (editor.views[index].clone(), editor.stacks[index].clone()) else {
+			continue;
+		};
+		match id {
+			Some(id) => {
+				let buffer = editor.buffers.get(&id).cloned();
+				if let Some(buffer) = buffer {
+					view.set_buffer(Some(&buffer));
+					stack.set_visible_child_name("editor");
+				}
 			}
+			None => stack.set_visible_child_name("empty"),
 		}
-		None => stack.set_visible_child_name("empty"),
 	}
+}
+
+/// Toggle the split on or off (features.md item 8).
+pub fn toggle_split(window: &crate::window::RcodeWindow) {
+	window.imp().tabs.borrow_mut().toggle_split();
+	let split_on = window.imp().tabs.borrow().is_split();
+	let split_button = window.imp().split_button.get();
+	if split_on {
+		split_button.add_css_class("split-active");
+	} else {
+		split_button.remove_css_class("split-active");
+	}
+	defer_after_activation(window);
+}
+
+/// Focus one side of the split; the status bar and breadcrumb follow.
+pub fn set_focus(window: &crate::window::RcodeWindow, side: Side) {
+	window.imp().tabs.borrow_mut().set_focus(side);
+	update_breadcrumb(window);
+	update_status(window);
+}
+
+/// Close the file on one side of the split tab; the side becomes the
+/// empty state.
+pub fn close_side(window: &crate::window::RcodeWindow, side: Side) {
+	let closed = {
+		let tabs = window.imp().tabs.borrow();
+		tabs.split_file(side)
+	};
+	window.imp().tabs.borrow_mut().close_side(side);
+	if let Some(id) = closed {
+		window.imp().editor.borrow_mut().buffers.remove(&id);
+	}
+	defer_after_activation(window);
+}
+
+/// The alt-hover action: close both files of the split at once.
+pub fn close_both(window: &crate::window::RcodeWindow) {
+	let (left, right) = {
+		let tabs = window.imp().tabs.borrow();
+		tabs.split_pair().unwrap_or((None, None))
+	};
+	window.imp().tabs.borrow_mut().close_both();
+	for id in [left, right].into_iter().flatten() {
+		window.imp().editor.borrow_mut().buffers.remove(&id);
+	}
+	defer_after_activation(window);
 }
 
 fn update_breadcrumb(window: &crate::window::RcodeWindow) {
@@ -473,7 +646,7 @@ fn update_tree_selection(window: &crate::window::RcodeWindow) {
 pub fn close_file(window: &crate::window::RcodeWindow, id: tabs::Id) {
 	window.imp().tabs.borrow_mut().close_single(id);
 	window.imp().editor.borrow_mut().buffers.remove(&id);
-	after_activation(window);
+	defer_after_activation(window);
 }
 
 /// Save the active file. Untitled files ask for a location.

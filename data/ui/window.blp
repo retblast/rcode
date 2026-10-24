@@ -205,6 +205,13 @@ template $RcodeWindow : Gtk.ApplicationWindow {
 					styles ["tab-strip"]
 				}
 
+				Gtk.Button split_button {
+					valign: center;
+					margin-end: 4;
+
+					styles ["flat", "split-button"]
+				}
+
 				Gtk.MenuButton menu_button {
 					valign: center;
 					margin-end: 12;
@@ -238,6 +245,10 @@ template $RcodeWindow : Gtk.ApplicationWindow {
 					position: 502;
 
 					start-child: Gtk.Box left_pane {
+						orientation: vertical;
+					};
+
+					end-child: Gtk.Box right_pane {
 						orientation: vertical;
 					};
 				}
