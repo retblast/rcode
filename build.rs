@@ -36,6 +36,16 @@ fn main() {
 		"rcode.gresource",
 	);
 
+	// Mirror the bundle to a fixed path. The dev shell's environment
+	// churn can re-key the build script's OUT_DIR between builds, which
+	// would leave the binary embedding a stale bundle. The app loads
+	// this mirror first at runtime; the embedded bytes remain the
+	// fallback for installed builds.
+	let _ = std::fs::copy(
+		out_dir.join("rcode.gresource"),
+		manifest_dir.join("target").join("rcode-latest.gresource"),
+	);
+
 	println!("cargo:rerun-if-changed=data/ui");
 	println!("cargo:rerun-if-changed=data/style.css");
 	println!("cargo:rerun-if-changed=data/resources.gresource.xml");
