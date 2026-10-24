@@ -1,9 +1,15 @@
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 
 use gtk4::prelude::*;
 
 use crate::settings;
 use crate::window;
+
+thread_local! {
+	static MODE: Cell<UsageMode> = const { Cell::new(UsageMode::Complex) };
+	static PENDING_FILE: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+}
 
 /// The usage mode of the app.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -19,8 +25,7 @@ pub enum UsageMode {
 ///
 /// The first argument that exists decides. A file opens in Simple mode.
 /// A directory opens in Complex mode. No usable argument falls back to
-/// Complex. The fallback will come from the dconf setting once the
-/// settings are wired into the mode switch.
+/// the dconf `usage-mode` setting (features.md item 6).
 pub fn detect_mode(args: &[PathBuf]) -> UsageMode {
 	for arg in args {
 		if arg.is_file() {
@@ -30,19 +35,64 @@ pub fn detect_mode(args: &[PathBuf]) -> UsageMode {
 			return UsageMode::Complex;
 		}
 	}
-	UsageMode::Complex
+	settings::Settings::load().default_usage_mode().into()
 }
 
-pub fn run(mode: UsageMode) -> glib::ExitCode {
+impl From<String> for UsageMode {
+	fn from(value: String) -> Self {
+		if value == "simple" {
+			UsageMode::Simple
+		} else {
+			UsageMode::Complex
+		}
+	}
+}
+
+impl From<UsageMode> for String {
+	fn from(value: UsageMode) -> Self {
+		match value {
+			UsageMode::Simple => "simple".to_string(),
+			UsageMode::Complex => "complex".to_string(),
+		}
+	}
+}
+
+pub fn run() -> glib::ExitCode {
 	let application = gtk4::Application::builder()
 		.application_id(settings::APP_ID)
+		.flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
 		.build();
-	application.connect_activate(move |app| {
+	application.connect_command_line(move |app, command_line| {
+		let args: Vec<PathBuf> = command_line
+			.arguments()
+			.iter()
+			.skip(1)
+			.map(PathBuf::from)
+			.collect();
+		let file = first_existing_file(&args);
+		MODE.with(|cell| cell.set(detect_mode(&args)));
+		PENDING_FILE.with(|cell| *cell.borrow_mut() = file);
+		app.activate();
+		0
+	});
+	application.connect_activate(|app| {
+		crate::resources::init();
 		load_style();
+		let mode = MODE.with(|cell| cell.get());
 		let window = window::RcodeWindow::build(app, mode);
 		window.present();
+		// A file argument opens right away, in either mode.
+		let file = PENDING_FILE.with(|cell| cell.borrow_mut().take());
+		if let Some(path) = file {
+			crate::editor::open_file(&window, path);
+		}
 	});
 	application.run()
+}
+
+/// The first argument that points to an existing file.
+fn first_existing_file(args: &[PathBuf]) -> Option<PathBuf> {
+	args.iter().find(|arg| arg.is_file()).cloned()
 }
 
 /// Load the design stylesheet once per process.
@@ -100,6 +150,20 @@ mod tests {
 		fs::create_dir_all(&dir).unwrap();
 		assert_eq!(detect_mode(&[dir.clone()]), UsageMode::Complex);
 		let _ = fs::remove_dir_all(&dir);
+	}
+
+	#[test]
+	fn usage_mode_round_trips_through_strings() {
+		assert_eq!(UsageMode::from("simple".to_string()), UsageMode::Simple);
+		assert_eq!(UsageMode::from("complex".to_string()), UsageMode::Complex);
+		assert_eq!(UsageMode::from("garbage".to_string()), UsageMode::Complex);
+		assert_eq!(String::from(UsageMode::Simple), "simple");
+		assert_eq!(String::from(UsageMode::Complex), "complex");
+	}
+
+	#[test]
+	fn usage_mode_defaults_to_complex() {
+		assert_eq!(UsageMode::default(), UsageMode::Complex);
 	}
 
 	#[test]

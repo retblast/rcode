@@ -62,6 +62,8 @@ mod imp {
 		#[template_child]
 		pub sidebar_list: TemplateChild<gtk4::ListBox>,
 		#[template_child]
+		pub sidebar_box: TemplateChild<gtk4::Box>,
+		#[template_child]
 		pub plugins_dot: TemplateChild<gtk4::Image>,
 		#[template_child]
 		pub project_path_label: TemplateChild<gtk4::Label>,
@@ -129,6 +131,13 @@ impl RcodeWindow {
 			crate::app::UsageMode::Simple => "simple-mode",
 			crate::app::UsageMode::Complex => "complex-mode",
 		});
+		// Simple mode is one document, no project chrome: the sidebar
+		// hides and the editor takes the full window.
+		window
+			.imp()
+			.sidebar_box
+			.get()
+			.set_visible(mode == crate::app::UsageMode::Complex);
 
 		let menu_button = window.imp().menu_button.get();
 		menu_button.set_child(Some(&design_icon("hamburger", 13)));
