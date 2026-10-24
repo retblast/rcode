@@ -50,6 +50,8 @@ fn tab_button(
 ) -> gtk4::Widget {
 	let path = path.to_path_buf();
 	let button = gtk4::Button::new();
+	button.set_valign(gtk4::Align::Center);
+	button.set_size_request(-1, 40);
 	button.add_css_class("tab-button");
 	if is_active {
 		button.add_css_class("tab-active");
@@ -109,6 +111,8 @@ fn split_tab(
 ) -> gtk4::Widget {
 	let tabs = window.imp().tabs.borrow();
 	let pill = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+	pill.set_valign(gtk4::Align::Center);
+	pill.set_size_request(-1, 40);
 	pill.add_css_class("split-tab");
 
 	pill.append(&half(window, left, tabs::Side::Left));
@@ -266,6 +270,8 @@ fn half(window: &crate::window::RcodeWindow, id: Option<tabs::Id>, side: tabs::S
 
 fn new_tab_button(window: &crate::window::RcodeWindow) -> gtk4::Widget {
 	let button = gtk4::Button::new();
+	button.set_valign(gtk4::Align::Center);
+	button.set_size_request(-1, 40);
 	button.add_css_class("new-tab-button");
 	button.set_child(Some(&crate::window::design_icon("new-tab-plus", 12)));
 	let weak = window.downgrade();

@@ -300,9 +300,11 @@
 }
 
 .tab-strip .new-tab-button {
-	margin-top: 14px;
-	padding: 4px;
+	padding: 0;
 	background: transparent;
+	border: none;
+	box-shadow: none;
+	outline-style: none;
 }
 
 /* Breadcrumb */
@@ -403,9 +405,6 @@
 /* Two-sided split tab */
 
 .split-tab {
-	margin-top: 8px;
-	margin-bottom: 8px;
-	margin-right: 4px;
 	border-radius: 6px;
 	background: @bg_window;
 	border: 1px solid @line_color;
