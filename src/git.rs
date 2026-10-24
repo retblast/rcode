@@ -177,6 +177,8 @@ mod tests {
 		run(&dir, &["init", "-q", "-b", "main"]);
 		run(&dir, &["config", "user.name", "rcode test"]);
 		run(&dir, &["config", "user.email", "rcode@example.invalid"]);
+		// Hermetic: never depend on the user's global signing setup.
+		run(&dir, &["config", "commit.gpgsign", "false"]);
 		dir
 	}
 

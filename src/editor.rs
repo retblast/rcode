@@ -428,6 +428,7 @@ fn install_buffer(window: &crate::window::RcodeWindow, id: tabs::Id, text: &str)
 		.file(id)
 		.map(|file| file.path.clone())
 		.unwrap_or_default();
+	eprintln!("rcode-install: {} bytes -> {}", text.len(), path.display());
 
 	let buffer = sourceview5::Buffer::new(None);
 	if let Some(language) = sourceview5::LanguageManager::default()
