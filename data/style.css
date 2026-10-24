@@ -101,6 +101,7 @@
 	color: @fg_secondary;
 	font-size: 13px;
 	font-weight: 700;
+	opacity: 1;
 }
 
 .project-tree {
@@ -113,6 +114,8 @@
 	background: transparent;
 	padding: 0;
 	margin: 0;
+	border: none;
+	box-shadow: none;
 }
 
 .tree-row {
@@ -159,6 +162,11 @@
 .plugin-count {
 	color: @fg_secondary;
 	font-size: 12px;
+}
+
+.plugins-dot {
+	min-width: 8px;
+	min-height: 8px;
 }
 
 .project-path {
@@ -272,6 +280,8 @@
 
 .tab-button.tab-active {
 	background: @bg_window;
+	border: 1px solid @line_color;
+	border-bottom: none;
 }
 
 .tab-label {
@@ -398,6 +408,8 @@
 	margin-right: 4px;
 	border-radius: 6px;
 	background: @bg_window;
+	border: 1px solid @line_color;
+	border-bottom: none;
 }
 
 .split-half {

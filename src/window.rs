@@ -275,6 +275,11 @@ impl RcodeWindow {
 			});
 		}
 
+		// Debug layout dump for UI inspection.
+		if std::env::var_os("RCODE_DUMP_LAYOUT").is_some() {
+			dump_layout(window.upcast_ref::<gtk4::Widget>(), 0);
+		}
+
 		window
 	}
 
@@ -309,6 +314,33 @@ impl RcodeWindow {
 				}
 			},
 		)
+	}
+}
+
+/// Debug: print the widget tree with allocation and style info.
+fn dump_layout(widget: &gtk4::Widget, depth: usize) {
+	let indent = "  ".repeat(depth);
+	let name = widget.type_().name();
+	let classes = widget.css_classes().join(",");
+	let allocation = widget.allocation();
+	let size_request = widget.preferred_size();
+	let extra = if let Some(label) = widget.downcast_ref::<gtk4::Label>() {
+		format!(" text={:?}", label.text())
+	} else {
+		String::new()
+	};
+	eprintln!(
+		"layout: {indent}{name} [{classes}] alloc=({},{},{},{}) min=({},{}) nat=({},{}){}",
+		allocation.x(), allocation.y(), allocation.width(), allocation.height(),
+		size_request.0.width(), size_request.0.height(),
+		size_request.1.width(), size_request.1.height(),
+		extra,
+		indent = indent,
+	);
+	let mut child = widget.first_child();
+	while let Some(current) = child {
+		dump_layout(&current, depth + 1);
+		child = current.next_sibling();
 	}
 }
 

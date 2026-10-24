@@ -13,7 +13,7 @@
 	<color name="string" value="#1B7D3B"/>
 	<color name="comment" value="#888C8D"/>
 
-	<style name="text" foreground="fg"/>
+	<style name="text" foreground="fg" background="#FFFFFF"/>
 	<style name="def:keyword" foreground="keyword"/>
 	<style name="def:string" foreground="string"/>
 	<style name="def:comment" foreground="comment"/>
@@ -29,6 +29,6 @@
 	<style name="def:net-comment" foreground="comment"/>
 	<style name="search-match" background="#D4E3F6"/>
 	<style name="current-line" background="#F1F6FC"/>
-	<style name="line-numbers" foreground="#939799"/>
+	<style name="line-numbers" foreground="#939799" background="#FFFFFF"/>
 	<style name="cursor" foreground="#2E3436"/>
 </style-scheme>
