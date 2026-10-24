@@ -22,9 +22,10 @@ Usage:
 
 import argparse
 import json
-import math
 import os
 import re
+
+DEFAULT_DESIGN = "rcodE — code editor -- menu closed.svg"
 
 NUM = re.compile(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?")
 CMD = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]")
@@ -122,49 +123,58 @@ def load_elements(svg_file):
 
 
 # Icon locator boxes in design window coordinates (1280x848 canvas).
+# Entries may carry "file" when the icon lives in a different export.
 # Keep in sync with the reconciled design spec.
 SPECS = {
-	"close-app-x":   (20, 22, 32, 34),
-	"title-chevron": (157, 24, 169, 32),
-	"search":        (239, 19, 257, 37),
-	"file-plus":     (209, 67, 227, 87),
-	"ellipsis":      (242, 72, 259, 82),
-	"chevron-right": (18, 107, 28, 119),
-	"chevron-down":  (17, 170, 29, 180),
-	"folder":        (35, 104, 53, 121),
-	"folder-open":   (36, 166, 53, 184),
-	"file":          (36, 530, 53, 558),
-	"file-code":     (63, 445, 80, 470),
-	"sliders":       (35, 568, 54, 594),
-	"file-text":     (35, 628, 54, 652),
-	"plugins-dot":   (19, 753, 27, 761),
-	"tab-icon":      (294, 18, 313, 38),
-	"tab-icon-blue": (462, 16, 481, 36),
-	"tab-close-x":   (421, 21, 434, 35),
-	"dirty-dot":     (641, 20, 657, 36),
-	"new-tab-plus":  (697, 21, 711, 35),
-	"cube":          (551, 67, 569, 83),
-	"play":          (1139, 18, 1154, 38),
-	"split":         (1211, 20, 1229, 36),
-	"hamburger":     (1248, 22, 1264, 34),
-	"git-branch":    (293, 819, 309, 837),
-	"error":         (352, 816, 378, 840),
-	"warning":       (388, 816, 416, 840),
-	"status-chev":   (1086, 821, 1101, 837),
-	"chip":          (1181, 819, 1199, 837),
-	"files-nav":     (20, 818, 42, 842),
-	"outline-nav":   (106, 818, 123, 840),
-	"puzzle-nav":    (194, 818, 212, 840),
+	"close-app-x":   {"box": (20, 22, 32, 34)},
+	"title-chevron": {"box": (157, 24, 169, 32)},
+	"search":        {"box": (239, 19, 257, 37)},
+	"file-plus":     {"box": (209, 67, 227, 87)},
+	"ellipsis":      {"box": (242, 72, 259, 82)},
+	"chevron-right": {"box": (18, 107, 28, 119)},
+	"chevron-down":  {"box": (17, 170, 29, 180)},
+	"folder":        {"box": (35, 104, 53, 121)},
+	"folder-open":   {"box": (36, 166, 53, 184)},
+	"file":          {"box": (36, 530, 53, 558)},
+	"file-code":     {"box": (63, 445, 80, 470)},
+	"sliders":       {"box": (35, 568, 54, 594)},
+	"file-text":     {"box": (35, 628, 54, 652)},
+	"plugins-dot":   {"box": (19, 753, 27, 761)},
+	"tab-icon":      {"box": (294, 18, 313, 38)},
+	"tab-icon-blue": {"box": (462, 16, 481, 36)},
+	"tab-close-x":   {"box": (421, 21, 434, 35)},
+	"dirty-dot":     {"box": (641, 20, 657, 36)},
+	"new-tab-plus":  {"box": (915, 18, 936, 40), "file": "rcodE — split off, ordered tabs.svg"},
+	"cube":          {"box": (551, 67, 569, 83)},
+	"play":          {"box": (1139, 18, 1154, 38)},
+	"split":         {"box": (1211, 20, 1229, 36)},
+	"hamburger":     {"box": (1248, 22, 1264, 34)},
+	"git-branch":    {"box": (293, 819, 309, 837)},
+	"error":         {"box": (352, 816, 378, 840)},
+	"warning":       {"box": (388, 816, 416, 840)},
+	"status-chev":   {"box": (1086, 821, 1101, 837)},
+	"chip":          {"box": (1181, 819, 1199, 837)},
+	"files-nav":     {"box": (20, 818, 42, 842)},
+	"outline-nav":   {"box": (106, 818, 123, 840)},
+	"puzzle-nav":    {"box": (194, 818, 212, 840)},
 }
 
 
-def extract(design, out_dir, manifest_path):
-	subpaths, circles = load_elements(design)
+def extract(designs_dir, out_dir, manifest_path):
+	loaded = {}
+	def elements_for(file_name):
+		if file_name not in loaded:
+			loaded[file_name] = load_elements(os.path.join(designs_dir, file_name))
+		return loaded[file_name]
+
+	pad = 1.0
 	icons = {}
 	missing = []
-	pad = 1.0
 
-	for name, (x0, y0, x1, y1) in SPECS.items():
+	for name, spec in SPECS.items():
+		file_name = spec.get("file", DEFAULT_DESIGN)
+		subpaths, circles = elements_for(file_name)
+		x0, y0, x1, y1 = spec["box"]
 		found_paths = []
 		for sp, attrs in subpaths:
 			pts = d_points(sp)
@@ -218,17 +228,25 @@ def extract(design, out_dir, manifest_path):
 	for name, ic in icons.items():
 		w = ic["w"] + 2 * pad
 		h = ic["h"] + 2 * pad
-		body = ""
-		for p in ic["paths"]:
-			stroke = ' stroke="%s" stroke-width="%s" stroke-linecap="%s" stroke-linejoin="%s"' % (
-				p["stroke"], p["sw"], p["lc"], p["lj"]) if p["stroke"] != "none" else ""
-			body += '<path d="%s" fill="%s"%s/>' % (p["d"], p["fill"], stroke)
-		if "circle" in ic:
-			c = ic["circle"]
-			body += '<circle cx="%g" cy="%g" r="%g" fill="%s"/>' % (c["cx"], c["cy"], c["r"], c["fill"])
-		svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="%g" height="%g" viewBox="0 0 %g %g">%s</svg>'
-			% (w, h, w, h, body))
-		open(os.path.join(out_dir, name + ".svg"), "w").write(svg)
+		for suffix, color in [("", None), ("-blue", "#1A5FB4")]:
+			body = ""
+			for p in ic["paths"]:
+				stroke = p["stroke"]
+				fill = p["fill"]
+				if color and stroke != "none":
+					stroke = color
+				if color and fill != "none":
+					fill = color
+				stroke_attr = ' stroke="%s" stroke-width="%s" stroke-linecap="%s" stroke-linejoin="%s"' % (
+					stroke, p["sw"], p["lc"], p["lj"]) if stroke != "none" else ""
+				body += '<path d="%s" fill="%s"%s/>' % (p["d"], fill, stroke_attr)
+			if "circle" in ic:
+				c = ic["circle"]
+				fill = c["fill"] if not color else (color if c["fill"] != "none" else c["fill"])
+				body += '<circle cx="%g" cy="%g" r="%g" fill="%s"/>' % (c["cx"], c["cy"], c["r"], fill)
+			svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="%g" height="%g" viewBox="0 0 %g %g">%s</svg>'
+				% (w, h, w, h, body))
+			open(os.path.join(out_dir, name + suffix + ".svg"), "w").write(svg)
 
 	os.makedirs(os.path.dirname(manifest_path), exist_ok=True)
 	json.dump(icons, open(manifest_path, "w"), indent=1, sort_keys=True)
@@ -241,13 +259,13 @@ def extract(design, out_dir, manifest_path):
 
 def main():
 	root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+	designs = os.path.join(root, "docs", "design")
 	parser = argparse.ArgumentParser(description=__doc__)
-	parser.add_argument("--design", default=os.path.join(root, "docs", "design",
-		"rcodE — code editor -- menu closed.svg"))
+	parser.add_argument("--designs", default=designs)
 	parser.add_argument("--out", default=os.path.join(root, "data", "icons"))
 	parser.add_argument("--manifest", default=os.path.join(root, "data", "icons", "icons.json"))
 	args = parser.parse_args()
-	raise SystemExit(extract(args.design, args.out, args.manifest))
+	raise SystemExit(extract(args.designs, args.out, args.manifest))
 
 
 if __name__ == "__main__":

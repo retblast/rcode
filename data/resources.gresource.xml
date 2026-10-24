@@ -4,35 +4,65 @@
 		<file compressed="true">ui/window.ui</file>
 		<file compressed="true">style.css</file>
 		<file>icons/close-app-x.svg</file>
+		<file>icons/close-app-x-blue.svg</file>
 		<file>icons/title-chevron.svg</file>
+		<file>icons/title-chevron-blue.svg</file>
 		<file>icons/search.svg</file>
+		<file>icons/search-blue.svg</file>
 		<file>icons/file-plus.svg</file>
+		<file>icons/file-plus-blue.svg</file>
 		<file>icons/ellipsis.svg</file>
+		<file>icons/ellipsis-blue.svg</file>
 		<file>icons/chevron-right.svg</file>
+		<file>icons/chevron-right-blue.svg</file>
 		<file>icons/chevron-down.svg</file>
+		<file>icons/chevron-down-blue.svg</file>
 		<file>icons/folder.svg</file>
+		<file>icons/folder-blue.svg</file>
 		<file>icons/folder-open.svg</file>
+		<file>icons/folder-open-blue.svg</file>
 		<file>icons/file.svg</file>
+		<file>icons/file-blue.svg</file>
 		<file>icons/file-code.svg</file>
+		<file>icons/file-code-blue.svg</file>
 		<file>icons/sliders.svg</file>
+		<file>icons/sliders-blue.svg</file>
 		<file>icons/file-text.svg</file>
+		<file>icons/file-text-blue.svg</file>
 		<file>icons/plugins-dot.svg</file>
+		<file>icons/plugins-dot-blue.svg</file>
 		<file>icons/tab-icon.svg</file>
 		<file>icons/tab-icon-blue.svg</file>
+		<file>icons/tab-icon-blue-blue.svg</file>
 		<file>icons/tab-close-x.svg</file>
+		<file>icons/tab-close-x-blue.svg</file>
 		<file>icons/dirty-dot.svg</file>
+		<file>icons/dirty-dot-blue.svg</file>
 		<file>icons/new-tab-plus.svg</file>
+		<file>icons/new-tab-plus-blue.svg</file>
 		<file>icons/cube.svg</file>
+		<file>icons/cube-blue.svg</file>
 		<file>icons/play.svg</file>
+		<file>icons/play-blue.svg</file>
 		<file>icons/split.svg</file>
+		<file>icons/split-blue.svg</file>
 		<file>icons/hamburger.svg</file>
+		<file>icons/hamburger-blue.svg</file>
 		<file>icons/git-branch.svg</file>
+		<file>icons/git-branch-blue.svg</file>
 		<file>icons/error.svg</file>
+		<file>icons/error-blue.svg</file>
 		<file>icons/warning.svg</file>
+		<file>icons/warning-blue.svg</file>
 		<file>icons/status-chev.svg</file>
+		<file>icons/status-chev-blue.svg</file>
 		<file>icons/chip.svg</file>
+		<file>icons/chip-blue.svg</file>
 		<file>icons/files-nav.svg</file>
+		<file>icons/files-nav-blue.svg</file>
 		<file>icons/outline-nav.svg</file>
+		<file>icons/outline-nav-blue.svg</file>
 		<file>icons/puzzle-nav.svg</file>
+		<file>icons/puzzle-nav-blue.svg</file>
 	</gresource>
 </gresources>
