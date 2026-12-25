@@ -1,19 +1,19 @@
+mod accent;
 mod app;
+mod config;
 mod editor;
-mod git;
-mod menu;
-mod palette;
-mod preferences;
-mod resources;
-mod rt;
-mod run;
-mod scan;
-mod settings;
-mod sidebar;
+mod error;
 mod tabs;
-mod tabstrip;
-mod window;
+mod terminal;
+mod ui;
+mod workspace;
 
-fn main() -> glib::ExitCode {
-	app::run()
+fn main() -> std::process::ExitCode {
+    match app::launch::run() {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("rcode: {err}");
+            std::process::ExitCode::FAILURE
+        }
+    }
 }

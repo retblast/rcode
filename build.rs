@@ -1,57 +1,42 @@
-use std::env;
 use std::path::PathBuf;
+use std::process::Command;
 
 fn main() {
-	let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-	let data_dir = manifest_dir.join("data");
-	let ui_dir = data_dir.join("ui");
-	let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
-	let compiled_ui_dir = out_dir.join("gresource-in");
-	std::fs::create_dir_all(compiled_ui_dir.join("ui")).expect("create build dir");
+    println!("cargo::rerun-if-changed=data/rcode.gresource.xml");
+    println!("cargo::rerun-if-changed=data/style.css");
+    println!("cargo::rerun-if-changed=data/ui");
+    println!("cargo::rerun-if-changed=data/icons");
 
-	// Compile Blueprint files into GtkBuilder XML.
-	for entry in std::fs::read_dir(&ui_dir).expect("read data/ui") {
-		let entry = entry.expect("read ui entry");
-		let path = entry.path();
-		if path.extension().and_then(|e| e.to_str()) != Some("blp") {
-			continue;
-		}
-		let output = compiled_ui_dir.join("ui").join(entry.file_name()).with_extension("ui");
-		let status = std::process::Command::new("blueprint-compiler")
-			.arg("compile")
-			.arg("--output")
-			.arg(&output)
-			.arg(&path)
-			.status()
-			.expect("blueprint-compiler not found; enter the nix dev shell");
-		assert!(status.success(), "blueprint compile failed for {}", path.display());
-	}
+    let out_dir = match std::env::var_os("OUT_DIR") {
+        Some(dir) => PathBuf::from(dir),
+        None => panic!("OUT_DIR is not set"),
+    };
 
-	// Bundle the XML, the stylesheet and the icons into a gresource and
-	// generate the Rust registration code. Source dirs are resolved from
-	// the manifest directory, so the compiled-ui dir goes in as absolute.
-	glib_build_tools::compile_resources(
-		&["data", compiled_ui_dir.to_str().expect("utf-8 build dir")],
-		"data/resources.gresource.xml",
-		"rcode.gresource",
-	);
+    let ui_out = out_dir.join("ui");
+    if let Err(err) = std::fs::create_dir_all(&ui_out) {
+        panic!("failed to create {}: {err}", ui_out.display());
+    }
 
-	// Mirror the bundle to a fixed path. The dev shell's environment
-	// churn can re-key the build script's OUT_DIR between builds, which
-	// would leave the binary embedding a stale bundle. The app loads
-	// this mirror first at runtime; the embedded bytes remain the
-	// fallback for installed builds.
-	let _ = std::fs::copy(
-		out_dir.join("rcode.gresource"),
-		manifest_dir.join("target").join("rcode-latest.gresource"),
-	);
+    let blp_files = ["window.blp", "preferences.blp"];
+    for name in blp_files {
+        let input = PathBuf::from("data/ui").join(name);
+        let output = ui_out.join(name.replace(".blp", ".ui"));
+        let status = Command::new("blueprint-compiler")
+            .args(["compile", "--output"])
+            .arg(&output)
+            .arg(&input)
+            .status();
 
-	println!("cargo:rerun-if-changed=data/ui");
-	println!("cargo:rerun-if-changed=data/style.css");
-	println!("cargo:rerun-if-changed=data/resources.gresource.xml");
-	if let Ok(entries) = std::fs::read_dir(data_dir.join("icons")) {
-		for entry in entries.flatten() {
-			println!("cargo:rerun-if-changed={}", entry.path().display());
-		}
-	}
+        match status {
+            Ok(code) if code.success() => {}
+            Ok(code) => panic!("blueprint-compiler failed for {name} with status {code}"),
+            Err(err) => panic!("failed to run blueprint-compiler for {name}: {err}"),
+        }
+    }
+
+    glib_build_tools::compile_resources(
+        &[out_dir.as_os_str(), std::ffi::OsStr::new("data")],
+        "data/rcode.gresource.xml",
+        "rcode.gresource",
+    );
 }

@@ -1,357 +1,362 @@
 using Gtk 4.0;
 
-template $RcodeWindow : Gtk.ApplicationWindow {
+ApplicationWindow main_window {
 	title: "rcodE";
+	default-width: 1360;
+	default-height: 860;
+	width-request: 480;
+	height-request: 360;
 
-	Gtk.Box main {
+	Box root_frame {
 		orientation: horizontal;
+		spacing: 0;
+		styles ["rcode-frame"]
 
-		Gtk.Box sidebar_box {
-			orientation: vertical;
-			width-request: 276;
-			hexpand: false;
+		Revealer sidebar_revealer {
+			transition-type: slide_right;
+			transition-duration: 160;
+			reveal-child: true;
 
-			styles ["sidebar"]
-
-			Gtk.Box sidebar_header {
-				height-request: 56;
-
-				styles ["sidebar-header"]
-
-				Gtk.Button close_button {
-					valign: center;
-					margin-start: 12;
-
-					styles ["round-button"]
-				}
-
-				Gtk.Label title_label {
-					label: "rcodE";
-					valign: center;
-					margin-start: 26;
-
-					styles ["sidebar-title"]
-				}
-
-				Gtk.Image title_chevron {
-					valign: center;
-					margin-start: 4;
-				}
-
-				Gtk.Box header_spacer {
-					hexpand: true;
-				}
-
-				Gtk.Button search_button {
-					valign: center;
-					margin-end: 21;
-
-					styles ["flat", "icon-button"]
-				}
-			}
-
-			Gtk.Stack sidebar_stack {
+			Box sidebar {
+				orientation: vertical;
+				width-request: 248;
+				hexpand: false;
 				vexpand: true;
+				spacing: 6;
+				styles ["rcode-sidebar"]
 
-				styles ["sidebar-stack"]
+				CenterBox sidebar_header {
+					height-request: 38;
+					styles ["rcode-sidebar-header"]
 
-				Gtk.StackPage {
-					name: "files";
+					[start]
+					Button sidebar_hide_btn {
+						icon-name: "rcode-sidebar";
+						tooltip-text: "Hide sidebar";
+						styles ["rcode-icon-btn", "rcode-well"]
+					}
 
-					child: Gtk.Box files_page {
-						orientation: vertical;
+					[center]
+					Label project_title {
+						label: "No project open";
+						ellipsize: end;
+						styles ["rcode-project-title", "empty"]
+					}
+
+					[end]
+					Button search_btn {
+						icon-name: "rcode-search";
+						tooltip-text: "Find a file (Ctrl+P)";
+						styles ["rcode-icon-btn"]
+					}
+				}
+
+				Box section_header {
+					orientation: horizontal;
+					spacing: 6;
+					styles ["rcode-section-header"]
+
+					Label section_title {
+						label: "Project files";
 						hexpand: true;
+						halign: start;
+						styles ["rcode-section-title"]
+					}
 
-						Gtk.Box section_row {
-							height-request: 40;
+					Button sidebar_new_btn {
+						icon-name: "rcode-plus";
+						tooltip-text: "New file (Ctrl+N)";
+						styles ["rcode-icon-btn", "rcode-small-icon"]
+					}
+				}
 
-							Gtk.Label section_label {
-								label: "Project files";
-								valign: center;
-								margin-start: 21;
+				ScrolledWindow sidebar_scroll {
+					vexpand: true;
+					hscrollbar-policy: never;
+					vscrollbar-policy: automatic;
+					styles ["rcode-sidebar-scroll"]
 
-								styles ["section-label"]
-							}
+					Stack sidebar_stack {
+						vhomogeneous: false;
 
-							Gtk.Box section_spacer {
-								hexpand: true;
-							}
-
-							Gtk.Button new_file_button {
-								valign: center;
-
-								styles ["flat", "icon-button"]
-							}
-
-							Gtk.Button options_button {
-								valign: center;
-								margin-end: 21;
-
-								styles ["flat", "icon-button"]
-							}
+						StackPage {
+							name: "files";
+							child: Box files_list {
+								orientation: vertical;
+								spacing: 2;
+								styles ["rcode-tree"]
+							};
 						}
 
-						Gtk.ScrolledWindow tree_scroll {
-							vexpand: true;
-
-							Gtk.ListBox sidebar_list {
-								styles ["project-tree"]
-							}
+						StackPage {
+							name: "outline";
+							child: Box outline_list {
+								orientation: vertical;
+								spacing: 2;
+								styles ["rcode-tree"]
+							};
 						}
 
-						Gtk.Box sidebar_footer {
-							orientation: vertical;
-
-							styles ["sidebar-footer"]
-
-							Gtk.Box plugin_count_row {
-								height-request: 30;
-
-								Gtk.Image plugins_dot {
-									margin-start: 19;
-									valign: center;
-								}
-
-								Gtk.Label plugins_label {
-									label: "0 plugins active";
-									valign: center;
-									margin-start: 8;
-
-									styles ["plugin-count"]
-								}
-							}
-
-							Gtk.Label project_path_label {
-								halign: start;
-								margin-start: 20;
-								margin-bottom: 12;
-
-								styles ["project-path"]
-							}
+						StackPage {
+							name: "plugins";
+							child: Box plugins_list {
+								orientation: vertical;
+								spacing: 4;
+								styles ["rcode-tree"]
+							};
 						}
-					};
+					}
 				}
 
-				Gtk.StackPage {
-					name: "outline";
+				Box sidebar_footer_meta {
+					orientation: vertical;
+					spacing: 2;
+					styles ["rcode-sidebar-meta"]
 
-					child: Gtk.Box outline_page {
-					};
+					Box plugin_status_row {
+						orientation: horizontal;
+						spacing: 6;
+
+						Box plugin_dot {
+							valign: center;
+							width-request: 7;
+							height-request: 7;
+							styles ["rcode-accent-dot"]
+						}
+
+						Label plugin_status_label {
+							label: "0 plugins active";
+							halign: start;
+							styles ["rcode-muted"]
+						}
+					}
+
+					Label project_path_label {
+						label: "";
+						ellipsize: start;
+						halign: start;
+						visible: false;
+						styles ["rcode-muted", "rcode-micro"]
+					}
 				}
 
-				Gtk.StackPage {
-					name: "plugins";
+				Box sidebar_seg {
+					orientation: horizontal;
+					homogeneous: true;
+					spacing: 2;
+					styles ["rcode-seg"]
 
-					child: Gtk.Box plugins_page {
-					};
-				}
-			}
+					ToggleButton seg_files {
+						label: "Files";
+						active: true;
+						styles ["rcode-seg-btn"]
+					}
 
-			Gtk.Box sidebar_nav {
-				height-request: 39;
+					ToggleButton seg_outline {
+						label: "Outline";
+						styles ["rcode-seg-btn"]
+					}
 
-				styles ["sidebar-nav"]
-
-				Gtk.ToggleButton nav_files {
-					hexpand: true;
-					valign: center;
-					margin-top: 5;
-					margin-bottom: 6;
-					margin-start: 6;
-					margin-end: 3;
-
-					styles ["nav-button"]
-				}
-
-				Gtk.ToggleButton nav_outline {
-					hexpand: true;
-					valign: center;
-					margin-top: 5;
-					margin-bottom: 6;
-					margin-start: 2;
-					margin-end: 2;
-
-					styles ["nav-button"]
-				}
-
-				Gtk.ToggleButton nav_plugins {
-					hexpand: true;
-					valign: center;
-					margin-top: 5;
-					margin-bottom: 6;
-					margin-start: 3;
-					margin-end: 6;
-
-					styles ["nav-button"]
+					ToggleButton seg_plugins {
+						label: "Plugins";
+						styles ["rcode-seg-btn"]
+					}
 				}
 			}
 		}
 
-		Gtk.Box editor_column {
+		Box main_area {
 			orientation: vertical;
 			hexpand: true;
+			vexpand: true;
+			spacing: 0;
+			styles ["rcode-main"]
 
-			styles ["editor-column"]
+			Box top_bar {
+				orientation: horizontal;
+				height-request: 54;
+				spacing: 8;
+				styles ["rcode-top-bar"]
 
-			Gtk.Box header_band {
-				height-request: 56;
-				hexpand: true;
-
-				styles ["header-band"]
-
-				Gtk.Box tab_strip {
+				ScrolledWindow tabs_scroll {
 					hexpand: true;
+					vscrollbar-policy: never;
+					hscrollbar-policy: automatic;
+					styles ["rcode-tabs-scroll"]
 
-					styles ["tab-strip"]
+					Box tabs_row {
+						orientation: horizontal;
+						valign: end;
+						spacing: 3;
+						styles ["rcode-tabs-row"]
+					}
 				}
 
-				Gtk.Button run_button {
+				Box tools_row {
+					orientation: horizontal;
 					valign: center;
-					margin-end: 4;
+					spacing: 6;
+					styles ["rcode-tools"]
 
-					styles ["run-button"]
-				}
+					Button sidebar_show_btn {
+						icon-name: "rcode-sidebar";
+						tooltip-text: "Show sidebar";
+						visible: false;
+						styles ["rcode-icon-btn", "rcode-well"]
+					}
 
-				Gtk.Button split_button {
-					valign: center;
-					margin-end: 4;
+					Button run_btn {
+						tooltip-text: "Run project";
+						sensitive: false;
+						styles ["rcode-droplet"]
 
-					styles ["flat", "split-button"]
-				}
+						Box {
+							orientation: horizontal;
+							spacing: 6;
 
-				Gtk.MenuButton menu_button {
-					valign: center;
-					margin-end: 12;
+							Image {
+								icon-name: "rcode-play";
+								pixel-size: 14;
+							}
 
-					styles ["flat", "menu-button"]
+							Label run_btn_label {
+								label: "Run";
+							}
+						}
+					}
+
+					ToggleButton split_btn {
+						icon-name: "rcode-split";
+						tooltip-text: "Split editor";
+						styles ["rcode-icon-btn", "rcode-well"]
+					}
+
+					MenuButton menu_btn {
+						icon-name: "rcode-menu";
+						tooltip-text: "Menu (hold Alt for alternate actions)";
+						styles ["rcode-icon-btn", "rcode-well"]
+					}
 				}
 			}
 
-			Gtk.Box breadcrumb_row {
-				height-request: 28;
-
-				styles ["breadcrumb-row"]
-
-				Gtk.Box breadcrumb {
-					valign: center;
-					margin-start: 23;
-
-					styles ["breadcrumb"]
-				}
-			}
-
-			Gtk.Box editor_area {
+			Box paper_card {
+				orientation: vertical;
 				hexpand: true;
 				vexpand: true;
+				styles ["rcode-paper"]
 
-				styles ["editor-area"]
+				Box crumb_bar {
+					orientation: horizontal;
+					spacing: 6;
+					styles ["rcode-crumb-bar"]
 
-				Gtk.Paned editor_paned {
+					Label crumb_label {
+						label: "No file selected";
+						halign: start;
+						ellipsize: start;
+						styles ["rcode-crumb-text"]
+					}
+
+					Label crumb_symbol {
+						label: "";
+						visible: false;
+						styles ["rcode-crumb-symbol"]
+					}
+				}
+
+				Box panes_box {
+					orientation: horizontal;
 					hexpand: true;
 					vexpand: true;
-					position: 502;
-
-					start-child: Gtk.Box left_pane {
-						orientation: vertical;
-					};
-
-					end-child: Gtk.Box right_pane {
-						orientation: vertical;
-					};
+					homogeneous: true;
+					styles ["rcode-panes"]
 				}
 			}
 
-			Gtk.Box status_bar {
-				height-request: 39;
+			Revealer terminal_revealer {
+				transition-type: slide_up;
+				transition-duration: 160;
+				reveal-child: false;
 
-				styles ["status-bar"]
-
-				Gtk.Image branch_icon {
-					margin-start: 20;
-					valign: center;
+				Box terminal_container {
+					orientation: vertical;
+					height-request: 240;
+					spacing: 4;
+					styles ["rcode-terminal-wrap"]
 				}
+			}
 
-				Gtk.Label branch_label {
-					margin-start: 6;
-					valign: center;
+			Box status_bar {
+				orientation: horizontal;
+				height-request: 38;
+				spacing: 8;
+				styles ["rcode-status-bar"]
 
-					styles ["status-text"]
-				}
-
-				Gtk.Image error_icon {
-					margin-start: 34;
-					valign: center;
-				}
-
-				Gtk.Label error_count {
-					label: "0";
-					margin-start: 6;
-					valign: center;
-
-					styles ["status-text"]
-				}
-
-				Gtk.Image warning_icon {
-					margin-start: 18;
-					valign: center;
-				}
-
-				Gtk.Label warning_count {
-					label: "0";
-					margin-start: 6;
-					valign: center;
-
-					styles ["status-text"]
-				}
-
-				Gtk.Box status_spacer {
+				Box status_left {
+					orientation: horizontal;
+					spacing: 6;
 					hexpand: true;
+					halign: start;
+
+					Box branch_box {
+						orientation: horizontal;
+						spacing: 4;
+						visible: false;
+						styles ["rcode-status-item"]
+
+						Image {
+							icon-name: "rcode-branch";
+							pixel-size: 13;
+						}
+
+						Label branch_label {
+							label: "";
+						}
+					}
+
+					ToggleButton terminal_toggle_btn {
+						icon-name: "rcode-terminal";
+						tooltip-text: "Toggle terminal (Ctrl+`)";
+						styles ["rcode-status-btn"]
+					}
 				}
 
-				Gtk.Label cursor_label {
-					label: "";
-					valign: center;
+				Box status_right {
+					orientation: horizontal;
+					spacing: 10;
+					halign: end;
 
-					styles ["status-text"]
-				}
+					Label cursor_label {
+						label: "Ln 1, Col 1";
+						styles ["rcode-status-item"]
+					}
 
-				Gtk.Label spaces_label {
-					label: "Spaces: 4";
-					margin-start: 22;
-					valign: center;
+					Label indent_label {
+						label: "Spaces: 4";
+						styles ["rcode-status-item"]
+					}
 
-					styles ["status-text"]
-				}
+					Label encoding_label {
+						label: "UTF-8";
+						styles ["rcode-status-item"]
+					}
 
-				Gtk.Label encoding_label {
-					label: "UTF-8";
-					margin-start: 22;
-					valign: center;
+					MenuButton ending_btn {
+						label: "LF";
+						tooltip-text: "Line endings";
+						styles ["rcode-status-btn"]
+					}
 
-					styles ["status-text"]
-				}
+					Label lang_label {
+						label: "Plain Text";
+						styles ["rcode-status-item"]
+					}
 
-				Gtk.Label eol_label {
-					label: "LF";
-					margin-start: 18;
-					valign: center;
-
-					styles ["status-text"]
-				}
-
-				Gtk.Button language_button {
-					valign: center;
-					margin-start: 18;
-
-					styles ["flat", "status-button"]
-				}
-
-				Gtk.Button memory_button {
-					valign: center;
-					margin-start: 18;
-					margin-end: 18;
-
-					styles ["status-pill"]
+					Label mem_label {
+						label: "";
+						visible: false;
+						styles ["rcode-status-item"]
+					}
 				}
 			}
 		}

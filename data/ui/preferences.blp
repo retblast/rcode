@@ -1,0 +1,238 @@
+using Gtk 4.0;
+
+Window preferences_window {
+	title: "Preferences";
+	modal: true;
+	default-width: 560;
+	default-height: 540;
+	styles ["rcode-prefs-window"]
+
+	ScrolledWindow {
+		vexpand: true;
+		hscrollbar-policy: never;
+
+		Box prefs_content {
+			orientation: vertical;
+			spacing: 14;
+			margin-top: 16;
+			margin-bottom: 16;
+			margin-start: 18;
+			margin-end: 18;
+
+			Label {
+				label: "Appearance";
+				halign: start;
+				styles ["rcode-prefs-heading"]
+			}
+
+			Box accent_group {
+				orientation: vertical;
+				spacing: 8;
+				styles ["rcode-prefs-card"]
+
+				Box {
+					orientation: horizontal;
+					spacing: 8;
+
+					Label {
+						label: "Accent source";
+						hexpand: true;
+						halign: start;
+					}
+
+					DropDown accent_mode_dropdown {
+						model: StringList {
+							strings ["Theme / rshell", "Manual"]
+						};
+					}
+				}
+
+				FlowBox accent_swatches {
+					selection-mode: none;
+					max-children-per-line: 5;
+					column-spacing: 6;
+					row-spacing: 6;
+				}
+			}
+
+			Label {
+				label: "Editor";
+				halign: start;
+				styles ["rcode-prefs-heading"]
+			}
+
+			Box editor_group {
+				orientation: vertical;
+				spacing: 8;
+				styles ["rcode-prefs-card"]
+
+				Box {
+					orientation: horizontal;
+					spacing: 8;
+
+					Label tab_width_title {
+						label: "Tab width";
+						hexpand: true;
+						halign: start;
+					}
+
+					Label tab_width_lock {
+						label: "Locked";
+						visible: false;
+						styles ["rcode-lock-badge"]
+					}
+
+					SpinButton tab_width_spin {
+						numeric: true;
+						adjustment: Adjustment {
+							lower: 1;
+							upper: 16;
+							step-increment: 1;
+							value: 4;
+						};
+					}
+				}
+
+				Box {
+					orientation: horizontal;
+					spacing: 8;
+
+					Label {
+						label: "Insert spaces";
+						hexpand: true;
+						halign: start;
+					}
+
+					Switch insert_spaces_switch {
+						active: true;
+						valign: center;
+					}
+				}
+
+				Box {
+					orientation: horizontal;
+					spacing: 8;
+
+					Label {
+						label: "Show line numbers";
+						hexpand: true;
+						halign: start;
+					}
+
+					Switch line_numbers_switch {
+						active: true;
+						valign: center;
+					}
+				}
+
+				Box {
+					orientation: horizontal;
+					spacing: 8;
+
+					Label {
+						label: "Default line ending";
+						hexpand: true;
+						halign: start;
+					}
+
+					DropDown line_ending_dropdown {
+						model: StringList {
+							strings ["LF", "CRLF", "CR"]
+						};
+					}
+				}
+			}
+
+			Label {
+				label: "Accessibility & Power";
+				halign: start;
+				styles ["rcode-prefs-heading"]
+			}
+
+			Box a11y_group {
+				orientation: vertical;
+				spacing: 8;
+				styles ["rcode-prefs-card"]
+
+				Box {
+					orientation: horizontal;
+					spacing: 8;
+
+					Label {
+						label: "Reduced motion";
+						hexpand: true;
+						halign: start;
+					}
+
+					Switch reduced_motion_switch {
+						valign: center;
+					}
+				}
+
+				Box {
+					orientation: horizontal;
+					spacing: 8;
+
+					Label {
+						label: "Reduced transparency";
+						hexpand: true;
+						halign: start;
+					}
+
+					Switch reduced_transparency_switch {
+						valign: center;
+					}
+				}
+
+				Box {
+					orientation: horizontal;
+					spacing: 8;
+
+					Label {
+						label: "High contrast";
+						hexpand: true;
+						halign: start;
+					}
+
+					Switch high_contrast_switch {
+						valign: center;
+					}
+				}
+
+				Box {
+					orientation: horizontal;
+					spacing: 8;
+
+					Label {
+						label: "Power saver (solid surfaces)";
+						hexpand: true;
+						halign: start;
+					}
+
+					Switch power_saver_switch {
+						valign: center;
+					}
+				}
+			}
+
+			Label {
+				label: "Configuration Snippets";
+				halign: start;
+				styles ["rcode-prefs-heading"]
+			}
+
+			Box snippets_group {
+				orientation: vertical;
+				spacing: 6;
+				styles ["rcode-prefs-card"]
+
+				Label snippets_summary {
+					label: "No snippet overrides loaded.";
+					halign: start;
+					wrap: true;
+					styles ["rcode-muted"]
+				}
+			}
+		}
+	}
+}

@@ -1,485 +1,669 @@
-/* rcodE design tokens. Colors come from the reconciled design spec,
- * measured from the SVG exports in docs/design. Keep in sync with the
- * extraction spec. */
+/* Meniscus sea-glass / paper / frost / droplet styling for rcodE.
+ * Dynamic accent and fallback overrides are layered at runtime by src/accent/palette.rs.
+ */
 
-@define-color bg_window #FFFFFF;
-@define-color bg_sidebar #EBEBEB;
-@define-color bg_chrome #F6F5F4;
-@define-color bg_control #DEDEDE;
-@define-color bg_selected #D4E3F6;
-@define-color bg_active_line #F1F6FC;
-@define-color line_color #D8D8D8;
-@define-color fg_primary #2E3436;
-@define-color fg_secondary #656769;
-@define-color fg_tertiary #939799;
-@define-color accent #3584E4;
-@define-color accent_strong #1A5FB4;
-
-/* Syntax colors. The split-view exports carry a newer palette that
- * replaces the values in the first two exports; the newer one is final.
- * Fonts follow the user's system preferences (features.md item 7),
- * not the fonts the design mockups happen to render with. */
-@define-color syn_keyword #813D9C;
-@define-color syn_function #1A5FB4;
-@define-color syn_string #1B7D3B;
-@define-color syn_comment #888C8D;
-
-/* Window shell */
-
-.sidebar {
-	background-color: @bg_sidebar;
-	border-right: 1px solid @line_color;
+window.rcode-window {
+	background-color: transparent;
+	color: #273442;
+	font-size: 13px;
 }
 
-.sidebar-header {
-	background-color: @bg_sidebar;
+.rcode-frame {
+	background: linear-gradient(145deg, alpha(#dce8f4, 0.78), alpha(#f3f8ff, 0.68));
+	border-radius: 16px;
+	border: 1px solid alpha(#ffffff, 0.55);
+	box-shadow: 0 12px 32px alpha(#142434, 0.19), 0 2px 6px alpha(#142434, 0.11);
 }
 
-.sidebar-body {
-	background-color: @bg_sidebar;
+/* Solid fallback modes: reduced transparency, power saver, high contrast */
+window.solid-surface .rcode-frame {
+	background: #eceef2;
+	border: 1px solid alpha(#2e3436, 0.16);
 }
 
-.sidebar-footer {
-	background-color: @bg_sidebar;
+window.solid-surface .rcode-sidebar {
+	background: #e2e6ec;
 }
 
-.sidebar-nav {
-	background-color: @bg_sidebar;
-	border-top: 1px solid @line_color;
+window.solid-surface popover > contents {
+	background: #f6f8fb;
 }
 
-.editor-column {
-	background-color: @bg_window;
+window.high-contrast .rcode-frame {
+	background: #eceef2;
+	border: 2px solid #2e3436;
 }
 
-.header-band {
-	background-color: @bg_chrome;
-	border-bottom: 1px solid @line_color;
+window.high-contrast .rcode-paper {
+	border: 2px solid #2e3436;
 }
 
-.breadcrumb-row {
-	background-color: @bg_window;
+window.high-contrast .rcode-droplet {
+	border: 2px solid #1a5fb4;
 }
 
-.editor-area {
-	background-color: @bg_window;
+window.reduced-motion * {
+	transition-duration: 0ms;
 }
 
-.status-bar {
-	background-color: @bg_chrome;
-	border-top: 1px solid @line_color;
+/* Sidebar (Utility glass) */
+.rcode-sidebar {
+	padding: 10px;
+	background: linear-gradient(145deg, alpha(#ffffff, 0.14), alpha(#357bd4, 0.08));
+	border-right: 1px solid alpha(#1d3246, 0.11);
+	border-radius: 16px 0 0 16px;
 }
 
-.status-text {
-	color: @fg_secondary;
+.rcode-sidebar-header {
+	min-height: 38px;
+}
+
+.rcode-project-title {
+	font-size: 14px;
+	font-weight: 700;
+	color: #273442;
+}
+
+.rcode-project-title.empty {
+	font-size: 12px;
+	font-weight: 500;
+	color: #495661;
+}
+
+.rcode-section-header {
+	padding: 6px 4px 2px 6px;
+}
+
+.rcode-section-title {
+	font-size: 12px;
+	font-weight: 700;
+	color: #273442;
+}
+
+.rcode-tree {
+	padding: 2px 0;
+}
+
+.rcode-tree-row {
+	border: none;
+	box-shadow: none;
+	background: transparent;
+	border-radius: 8px;
+	padding: 4px 8px;
+	min-height: 29px;
+	color: #273442;
+	font-size: 13px;
+	font-weight: 500;
+	transition: background-color 90ms ease-out;
+}
+
+.rcode-tree-row:hover {
+	background-color: alpha(#ffffff, 0.36);
+}
+
+.rcode-tree-row.selected {
+	background-color: alpha(#ffffff, 0.80);
+	color: #1a5fb4;
+	font-weight: 600;
+	box-shadow: 0 2px 5px alpha(#253b4b, 0.11);
+}
+
+.rcode-tree-dir {
+	font-weight: 500;
+	color: #364552;
+}
+
+.rcode-git-badge {
+	font-size: 11px;
+	font-weight: 700;
+	color: #1a5fb4;
+	padding-left: 6px;
+}
+
+.rcode-sidebar-meta {
+	padding: 6px 6px 4px 6px;
+}
+
+.rcode-accent-dot {
+	background-color: #357bd4;
+	border-radius: 999px;
+	min-width: 7px;
+	min-height: 7px;
+}
+
+.rcode-muted {
+	color: #46586a;
 	font-size: 12px;
 }
 
-/* Sidebar header */
-
-.sidebar-title {
-	color: @fg_primary;
-	font-size: 15px;
-	font-weight: 700;
+.rcode-micro {
+	font-size: 11px;
 }
 
-.round-button {
-	min-width: 28px;
-	min-height: 28px;
-	padding: 0;
+/* Segmented control (Files / Outline / Plugins) */
+.rcode-seg {
+	padding: 3px;
+	background-color: alpha(#ffffff, 0.28);
 	border-radius: 14px;
-	background: @bg_control;
+	border: 1px solid alpha(#1d3246, 0.08);
 }
 
-.icon-button {
-	padding: 6px;
-}
-
-/* Files page */
-
-.section-label {
-	color: @fg_secondary;
-	font-size: 13px;
-	font-weight: 700;
-	opacity: 1;
-}
-
-.project-tree {
-	background: transparent;
-}
-
-/* The ListBox wraps every row in its own node that the theme paints;
- * neutralize it so only the row button shows. */
-.project-tree row {
-	background: transparent;
-	padding: 0;
-	margin: 0;
+.rcode-seg-btn {
 	border: none;
 	box-shadow: none;
-}
-
-.tree-row {
-	margin: 0 8px;
-	min-height: 30px;
-	padding: 0;
-	border-radius: 6px;
 	background: transparent;
-	outline-style: none;
-}
-
-.tree-row:hover {
-	background: rgba(0, 0, 0, 0.05);
-}
-
-.tree-row.tree-selected {
-	background: @bg_selected;
-}
-
-.tree-label {
-	color: @fg_primary;
-	font-size: 13px;
-}
-
-.tree-label.tree-selected {
-	color: @accent_strong;
-	font-weight: 700;
-}
-
-.tree-badge {
-	color: @fg_secondary;
-	font-size: 11px;
-	font-weight: 700;
-}
-
-.tree-badge.tree-selected {
-	color: @accent_strong;
-}
-
-.sidebar-footer {
-	padding-top: 8px;
-}
-
-.plugin-count {
-	color: @fg_secondary;
-	font-size: 12px;
-}
-
-.plugins-dot {
-	min-width: 8px;
-	min-height: 8px;
-}
-
-.project-path {
-	color: @fg_tertiary;
-	font-size: 11px;
-}
-
-/* Sidebar switcher. ToggleButtons carry the theme's .toggle class, so
- * the selectors include the parent for the needed specificity. */
-
-.sidebar-nav .nav-button {
-	min-height: 28px;
-	padding: 0;
-	border-radius: 6px;
-	background: transparent;
-}
-
-.sidebar-nav .nav-button:checked {
-	background: @bg_selected;
-}
-
-.nav-label {
-	color: @fg_secondary;
-	font-size: 12px;
-}
-
-.sidebar-nav .nav-button:checked .nav-label {
-	color: @accent_strong;
-	font-weight: 700;
-}
-
-/* Application menu */
-
-.menu-button {
-	padding: 6px;
-}
-
-/* Modern GtkMenuButton wraps an inner button node that keeps its own
- * chrome; flatten it so only the icon shows. */
-.menu-button button {
-	background: transparent;
-	border: none;
-	box-shadow: none;
-	padding: 0;
-	outline: none;
-}
-
-.rcode-menu {
-	background-color: transparent;
-}
-
-/* GtkPopover paints its visible surface on the contents subnode. */
-.rcode-menu > contents {
-	background-color: @bg_chrome;
-	border: 1px solid @line_color;
 	border-radius: 10px;
-}
-
-.menu-row {
-	min-height: 36px;
-	padding: 0 13px;
-	border-radius: 0;
-	background: transparent;
-	outline-style: none;
-}
-
-.menu-row:hover {
-	background-color: rgba(0, 0, 0, 0.05);
-}
-
-.menu-row:focus {
-	background-color: transparent;
-}
-
-.menu-item-label {
-	color: @fg_primary;
-	font-size: 13px;
-}
-
-.menu-item-accel {
-	color: @fg_secondary;
+	min-height: 28px;
+	padding: 3px 6px;
 	font-size: 12px;
+	font-weight: 600;
+	color: #3c4d5c;
+	transition: background-color 160ms ease-out, color 160ms ease-out;
 }
 
-.rcode-menu-box separator {
-	min-height: 1px;
-	background-color: @line_color;
+.rcode-seg-btn:hover {
+	background-color: alpha(#ffffff, 0.35);
 }
 
-/* The stack and the auto-created viewport both paint theme
- * backgrounds that would bleed through the transparent tree; clear
- * them so the sidebar shows through. */
-.sidebar-stack,
-.sidebar-stack viewport {
+.rcode-seg-btn:checked {
+	background-color: alpha(#fffefc, 0.92);
+	color: #1a5fb4;
+	box-shadow: 0 2px 5px alpha(#253b4b, 0.11);
+}
+
+/* Main column */
+.rcode-main {
+	padding: 0 11px 0 11px;
+}
+
+.rcode-top-bar {
+	min-height: 54px;
+	padding-top: 6px;
+}
+
+.rcode-tabs-scroll {
 	background: transparent;
 }
 
-/* TEMPORARY DIAGNOSTIC */
-
-/* Tab strip */
-
-.tab-button {
-	margin-top: 8px;
-	margin-bottom: 8px;
-	margin-right: 8px;
-	padding: 0 12px;
-	min-height: 24px;
-	border-radius: 6px;
-	background: transparent;
+.rcode-tabs-row {
+	padding-top: 6px;
+	padding-right: 4px;
 }
 
-.tab-button.tab-active {
-	background: @bg_window;
-	border: 1px solid @line_color;
+/* Notebook tabs (fused to paper sheet) */
+.rcode-tab {
+	border-radius: 10px 10px 0 0;
+	background-color: alpha(#eae8e2, 0.88);
+	color: #454e55;
+	min-height: 36px;
+	padding: 2px 6px 2px 10px;
+	border: 1px solid alpha(#1d3246, 0.08);
 	border-bottom: none;
+	transition: background-color 120ms ease-out;
 }
 
-.tab-label {
-	color: @fg_secondary;
-	font-size: 13px;
+.rcode-tab:hover {
+	background-color: alpha(#f3f1ec, 0.95);
 }
 
-.tab-button.tab-active .tab-label {
-	color: @fg_primary;
-	font-weight: 700;
+.rcode-tab.current {
+	background-color: #fffefc;
+	color: #1a5fb4;
+	font-weight: 600;
+	border-color: alpha(#1d3246, 0.09);
+	border-bottom: 1px solid #fffefc;
 }
 
-.tab-close {
-	padding: 2px;
-	background: transparent;
+.rcode-tab.peer {
+	background-color: #f4f3ef;
+	color: #1a5fb4;
 }
 
-.tab-strip .new-tab-button {
-	padding: 0;
-	background: transparent;
+.rcode-tab-label-btn {
 	border: none;
 	box-shadow: none;
-	outline-style: none;
+	background: transparent;
+	padding: 2px 4px;
+	min-height: 26px;
+	font-size: 13px;
+	font-weight: inherit;
+	color: inherit;
 }
 
-/* Breadcrumb */
+.rcode-tab-label-btn:hover {
+	background-color: alpha(#8aa2b8, 0.14);
+	border-radius: 6px;
+}
 
-.breadcrumb {
+.rcode-tab-close {
+	border: none;
+	box-shadow: none;
+	background: transparent;
+	padding: 2px;
+	min-width: 22px;
+	min-height: 22px;
+	border-radius: 6px;
+	color: #5c666e;
+}
+
+.rcode-tab-close:hover {
+	background-color: alpha(#8aa2b8, 0.22);
+	color: #273442;
+}
+
+.rcode-tab-close.close-both {
+	background-color: #c01c28;
+	color: #ffffff;
+}
+
+.rcode-tab-close.close-both:hover {
+	background-color: #a51d2d;
+}
+
+.rcode-dirty-dot {
+	background-color: #357bd4;
+	border-radius: 999px;
+	min-width: 6px;
+	min-height: 6px;
+	margin-right: 2px;
+}
+
+.rcode-tab-sep {
+	color: #939799;
+	padding: 0 4px;
+	font-size: 12px;
+}
+
+.rcode-new-tab-btn {
+	min-width: 30px;
+	min-height: 30px;
+	padding: 4px;
+	margin-bottom: 3px;
+	margin-left: 4px;
+	border-radius: 9px;
+	border: none;
+	background-color: alpha(#ffffff, 0.32);
+	box-shadow: 0 1px 4px alpha(#253b4b, 0.10);
+}
+
+.rcode-new-tab-btn:hover {
+	background-color: alpha(#ffffff, 0.56);
+}
+
+/* Tool buttons & Run droplet */
+menubutton.rcode-icon-btn > button,
+menubutton.rcode-status-btn > button {
+	border: none;
+	background: transparent;
+	box-shadow: none;
+	min-width: 0;
+	min-height: 0;
+	padding: 0;
+	color: inherit;
+}
+
+menubutton.rcode-icon-btn > button:hover,
+menubutton.rcode-status-btn > button:hover {
 	background: transparent;
 }
 
-.breadcrumb-segment {
-	color: @fg_secondary;
-	font-size: 12px;
-}
-
-.breadcrumb-segment:last-child {
-	color: @fg_primary;
-}
-
-/* Status bar extras */
-
-.status-pill {
-	padding: 4px 10px;
-	border-radius: 6px;
-	background: @bg_control;
-}
-
-.status-pill label {
-	color: @fg_primary;
-	font-size: 12px;
-	font-weight: 700;
-}
-
-.status-button {
-	padding: 2px 6px;
+.rcode-icon-btn {
+	border: none;
 	background: transparent;
-}
-
-.status-button label {
-	color: @fg_secondary;
-	font-size: 12px;
-}
-
-/* Editor empty state */
-
-.empty-state {
-	background: @bg_chrome;
-}
-
-.empty-state-icon {
-	background: @bg_control;
-	border-radius: 28px;
-	min-width: 56px;
-	min-height: 56px;
-	padding: 18px;
-}
-
-.empty-state-title {
-	color: @fg_primary;
-	font-size: 15px;
-	font-weight: 700;
-}
-
-.empty-state-body {
-	color: @fg_secondary;
-	font-size: 13px;
-}
-
-.empty-state-button {
-	min-height: 32px;
-	padding: 0 16px;
-	border-radius: 6px;
-	background: @bg_control;
-	margin-top: 6px;
-}
-
-.empty-state-button label {
-	color: @fg_primary;
-	font-size: 13px;
-	font-weight: 700;
-}
-
-/* Source view: the code font follows the user's monospace preference
- * (features.md item 7); the rule is generated at runtime. */
-
-/* Split editor */
-
-.split-button {
+	border-radius: 10px;
 	min-width: 32px;
 	min-height: 32px;
+	padding: 5px;
+	color: #273442;
+	box-shadow: none;
+	transition: background-color 90ms ease-out;
+}
+
+.rcode-icon-btn:hover {
+	background-color: alpha(#ffffff, 0.45);
+}
+
+.rcode-icon-btn:checked,
+.rcode-icon-btn.selected {
+	background-color: alpha(#ffffff, 0.72);
+	color: #1a5fb4;
+	box-shadow: 0 2px 5px alpha(#253b4b, 0.12);
+}
+
+.rcode-small-icon {
+	min-width: 26px;
+	min-height: 26px;
+	padding: 3px;
+}
+
+.rcode-well {
+	background-color: alpha(#ffffff, 0.34);
+	box-shadow: 0 1px 4px alpha(#253b4b, 0.10);
+}
+
+.rcode-droplet {
+	border-radius: 999px;
+	min-height: 32px;
+	padding: 4px 14px;
+	font-size: 13px;
+	font-weight: 700;
+	color: #1a5fb4;
+	background: linear-gradient(180deg, alpha(#ffffff, 0.90), alpha(#dceafa, 0.72));
+	border: 1px solid alpha(#ffffff, 0.86);
+	box-shadow: 0 3px 8px alpha(#142434, 0.14), 0 1px 2px alpha(#142434, 0.12);
+	transition: background 90ms ease-out, box-shadow 90ms ease-out;
+}
+
+.rcode-droplet:hover {
+	background: linear-gradient(180deg, alpha(#ffffff, 0.96), alpha(#cfe2f9, 0.84));
+}
+
+.rcode-droplet:active {
+	box-shadow: 0 1px 3px alpha(#142434, 0.14);
+}
+
+.rcode-droplet:disabled {
+	opacity: 0.5;
+	box-shadow: none;
+}
+
+/* Paper editor card */
+.rcode-paper {
+	background-color: #fffefc;
+	border-radius: 0 14px 14px 14px;
+	border: 1px solid alpha(#000000, 0.08);
+	box-shadow: 0 6px 18px alpha(#192b3c, 0.13), 0 1px 4px alpha(#192b3c, 0.12);
+}
+
+.rcode-paper.no-tabs {
+	border-top-left-radius: 14px;
+}
+
+.rcode-crumb-bar {
+	padding: 9px 16px;
+	border-bottom: 1px solid alpha(#1d3246, 0.09);
+	background-color: #fffefc;
+	border-radius: 0 14px 0 0;
+}
+
+.rcode-paper.no-tabs .rcode-crumb-bar {
+	border-top-left-radius: 14px;
+}
+
+.rcode-crumb-text {
+	font-size: 12px;
+	color: #59636c;
+}
+
+.rcode-crumb-symbol {
+	font-size: 12px;
+	font-weight: 700;
+	color: #774793;
+	background-color: alpha(#8753ab, 0.09);
+	border-radius: 7px;
+	padding: 2px 8px;
+}
+
+.rcode-panes {
+	background-color: #fffefc;
+	border-radius: 0 0 14px 14px;
+}
+
+.rcode-editor-pane + .rcode-editor-pane,
+.rcode-editor-pane + .rcode-blank-pane,
+.rcode-blank-pane + .rcode-editor-pane,
+.rcode-blank-pane + .rcode-blank-pane {
+	border-left: 2px solid #eae8e2;
+}
+
+.rcode-editor-view {
+	background-color: #fffefc;
+	color: #2e3436;
+	font-size: 13px;
+}
+
+.rcode-editor-view text {
+	background-color: #fffefc;
+	color: #2e3436;
+}
+
+.rcode-editor-view border.left {
+	background-color: #fffefc;
+	color: #84898b;
+}
+
+.rcode-blank-pane {
+	background-color: #f5f3ef;
+	padding: 24px;
+	border-radius: 0 0 14px 14px;
+}
+
+.rcode-blank-pane .rcode-well {
+	padding: 4px 14px;
+}
+
+.rcode-blank-title {
+	font-size: 18px;
+	font-weight: 700;
+	color: #273442;
+}
+
+.rcode-blank-sub {
+	font-size: 13px;
+	color: #59636c;
+}
+
+/* Embedded terminal (charcoal #242424) */
+.rcode-terminal-wrap {
+	padding-top: 6px;
+}
+
+.rcode-term-header {
+	min-height: 32px;
+	padding: 2px 4px;
+}
+
+.rcode-term-title {
+	font-size: 12px;
+	font-weight: 700;
+	color: #273442;
+}
+
+.rcode-term-chip {
+	background-color: alpha(#ffffff, 0.42);
+	border-radius: 8px;
+	padding: 2px 8px;
+	min-height: 26px;
+	font-size: 12px;
+	font-weight: 600;
+	color: #273442;
+	border: none;
+	box-shadow: 0 1px 3px alpha(#253b4b, 0.10);
+}
+
+.rcode-term-screen {
+	background-color: #242424;
+	color: #e4e4e0;
+	border-radius: 14px;
+	padding: 12px 16px;
+	box-shadow: 0 3px 9px alpha(#152334, 0.22);
+}
+
+.rcode-term-output,
+.rcode-term-output text {
+	background-color: #242424;
+	color: #e4e4e0;
+	font-size: 13px;
+}
+
+.rcode-term-prompt {
+	color: #98d99b;
+	font-weight: 700;
+	font-size: 13px;
+}
+
+.rcode-term-cwd {
+	color: #9ac8ff;
+	font-size: 13px;
+}
+
+.rcode-term-entry {
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	color: #e4e4e0;
+	font-size: 13px;
+	padding: 2px 4px;
+	caret-color: #e4e4e0;
+}
+
+.rcode-term-entry:focus {
+	outline: none;
+	box-shadow: none;
+}
+
+/* Status bar (Ambient glass) */
+.rcode-status-bar {
+	min-height: 36px;
+	padding: 2px 4px;
+}
+
+.rcode-status-item {
+	font-size: 12px;
+	color: #3d4f5f;
+}
+
+.rcode-status-btn {
+	border: none;
+	box-shadow: none;
+	background: transparent;
+	border-radius: 8px;
+	min-height: 26px;
+	padding: 2px 7px;
+	font-size: 12px;
+	font-weight: 500;
+	color: #273442;
+}
+
+.rcode-status-btn:hover {
+	background-color: alpha(#ffffff, 0.36);
+}
+
+.rcode-status-btn:checked {
+	background-color: alpha(#ffffff, 0.65);
+	color: #1a5fb4;
+}
+
+/* Frosted popovers & menus */
+popover > contents {
+	background-color: alpha(#eef4f9, 0.94);
+	border-radius: 16px;
+	border: 1px solid alpha(#ffffff, 0.72);
+	box-shadow: 0 12px 28px alpha(#142434, 0.22), 0 2px 6px alpha(#142434, 0.14);
 	padding: 8px;
-	border-radius: 6px;
+}
+
+.rcode-menu-item {
+	border: none;
+	box-shadow: none;
 	background: transparent;
-}
-
-.split-button.split-active {
-	background: @bg_control;
-}
-
-/* Two-sided split tab */
-
-.split-tab {
-	border-radius: 6px;
-	background: @bg_window;
-	border: 1px solid @line_color;
-	border-bottom: none;
-}
-
-.split-half {
-	min-width: 0;
-}
-
-.split-half.empty-half {
-	background: @bg_chrome;
-	border-radius: 6px;
-}
-
-.split-divider {
-	background: #D1D1D1;
-	min-width: 1px;
-}
-
-.split-close-both {
-	min-width: 28px;
-	min-height: 28px;
-	margin: 6px 0;
-	padding: 6px;
-	border-radius: 6px;
-	background: #F8E3E4;
-}
-
-/* File palette */
-
-.palette-entry {
+	border-radius: 9px;
+	min-height: 32px;
+	padding: 6px 10px;
+	color: #273442;
 	font-size: 13px;
-	margin: 6px;
+	font-weight: 500;
 }
 
-.palette-list {
-	background: transparent;
+.rcode-menu-item:hover,
+.rcode-menu-item:focus {
+	background-color: alpha(#357bd4, 0.14);
+	color: #1a5fb4;
 }
 
-.palette-list row {
-	background: transparent;
-	border-radius: 6px;
-	margin: 0 6px;
+.rcode-menu-item.alt-mode {
+	color: #774793;
 }
 
-.palette-list row:selected {
-	background: @bg_selected;
+.rcode-menu-shortcut {
+	font-size: 12px;
+	color: #546677;
+	font-weight: 400;
 }
 
-.palette-label {
-	color: @fg_primary;
-	font-size: 13px;
+.rcode-menu-sep {
+	background-color: alpha(#1d3246, 0.11);
+	min-height: 1px;
+	margin: 4px 8px;
+}
+
+.rcode-menu-header {
+	font-size: 12px;
+	font-weight: 700;
+	color: #46586a;
+	padding: 4px 10px 2px 10px;
+}
+
+/* Inputs & palette */
+.rcode-search-entry {
+	background-color: #fffefc;
+	border-radius: 11px;
+	border: 1px solid alpha(#82909c, 0.45);
+	padding: 6px 10px;
+	box-shadow: inset 0 1px 2px alpha(#000000, 0.08);
+}
+
+.rcode-search-entry:focus-within {
+	border-color: #357bd4;
+	box-shadow: 0 0 0 2px alpha(#357bd4, 0.22);
 }
 
 /* Preferences */
-
-.pref-label {
-	color: @fg_primary;
-	font-size: 13px;
+.rcode-prefs-window {
+	background-color: #eceef2;
+	color: #273442;
 }
 
-.run-button {
-	min-height: 32px;
-	padding: 0 14px;
-	border-radius: 6px;
-	background: @bg_control;
-}
-
-.run-button:disabled {
-	opacity: 0.5;
-}
-
-.run-button .run-label {
-	color: @fg_primary;
-	font-size: 13px;
+.rcode-prefs-heading {
+	font-size: 14px;
 	font-weight: 700;
+	color: #273442;
+}
+
+.rcode-prefs-card {
+	background-color: #fffefc;
+	border-radius: 14px;
+	border: 1px solid alpha(#000000, 0.08);
+	padding: 12px 14px;
+	box-shadow: 0 2px 6px alpha(#142434, 0.07);
+}
+
+.rcode-lock-badge {
+	font-size: 11px;
+	font-weight: 700;
+	color: #9a5f10;
+	background-color: alpha(#9a5f10, 0.12);
+	border-radius: 6px;
+	padding: 2px 6px;
+}
+
+.rcode-swatch-btn {
+	border-radius: 8px;
+	padding: 4px 9px;
+	font-size: 12px;
+	border: 1px solid alpha(#1d3246, 0.16);
+	background-color: #f5f7fa;
+	color: #273442;
+}
+
+.rcode-swatch-btn.selected {
+	border: 2px solid #1a5fb4;
+	font-weight: 700;
+}
+
+button:focus-visible,
+togglebutton:focus-visible,
+menubutton:focus-visible {
+	outline: 2px solid #1a5fb4;
+	outline-offset: 2px;
 }
