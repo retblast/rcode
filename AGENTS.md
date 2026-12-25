@@ -1,8 +1,8 @@
 # rcodE
 
-A GTK4 + Rust code editor styled after the Meniscus design language.
-Feature notes live in `docs/features.md`. Settings go through dconf using the
-GSettings schema `io.github.retblast.rcode`, with incremental snippet support.
+A native Linux code editor in Rust using GPUI and Meniscus (`meniscus-core`,
+`meniscus-client`, `meniscus-ui`), part of the same R-suite family as `rshell`
+and `rterm`. Feature notes live in `docs/features.md`.
 
 <!-- rsuite-agent-layers:start -->
 ## Agent knowledge layers
@@ -40,18 +40,19 @@ To add knowledge, put a Markdown file in `agents/` and list it in
 
 ## Local architecture overrides
 
-- rcodE targets GTK4 + Rust with minimal external dependencies.
+- rcodE uses `retblast/gpui` and `retblast/meniscus` (`meniscus-core`,
+  `meniscus-client`, `meniscus-ui`) pinned to the same revisions as `rterm`.
 - Keep `main.rs` and every `mod.rs` to module wiring only.
 - Return typed `crate::Result<T>` / `crate::Error` with readable `Display`.
 - Avoid `unwrap()` and `expect()`, including in tests.
 - Keep every dependency recorded and justified in `docs/DEPENDENCIES.md`.
-- Keep UI templates in Blueprint (`data/ui/*.blp`) compiled into the gresource bundle.
+- Reuse Meniscus controls (`button`, `pebble`, `row`, `tab`, `materials`,
+  `compositor`) before adding custom widgets.
 - Use Lucide 0.468.0 icons in `data/icons/` with `data/icons/Lucide-LICENSE.txt`.
 
 ## Development
 
-Enter the dev shell with `nix develop` (or direnv with `use flake`). On entry,
-the shell compiles the gschema and exports `GSETTINGS_SCHEMA_DIR`.
+Enter the dev shell with `nix develop` (or direnv with `use flake`).
 
 ```sh
 cargo fmt --all -- --check
@@ -78,6 +79,6 @@ No argument opens Complex mode.
 ## Layout
 
 - `agents/` — repository topic notes index
-- `data/` — gschema, Blueprint UI, CSS, Lucide icon assets
+- `data/` — Lucide icon assets
 - `src/` — application code
 - `docs/` — feature notes, dependency ledger, and docs

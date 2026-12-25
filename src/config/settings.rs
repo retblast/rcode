@@ -1,268 +1,216 @@
-use gio::prelude::*;
-use gio::Settings;
+use std::fs;
+use std::path::PathBuf;
 
-use crate::config::snippets::{default_snippet_dirs, load_snippets, SnippetReport};
+use crate::config::snippets::{SnippetReport, default_snippet_dirs, load_snippets};
 use crate::tabs::model::LineEnding;
 
-pub const SCHEMA_ID: &str = "io.github.retblast.rcode";
-
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct AppSettings {
-    pub gsettings: Option<Settings>,
+    pub tab_width: u32,
+    pub insert_spaces: bool,
+    pub show_line_numbers: bool,
+    pub line_ending: LineEnding,
+    pub accent_mode: String,
+    pub accent_color: String,
+    pub sidebar_visible: bool,
+    pub sidebar_section: usize,
+    pub terminal_visible: bool,
+    pub reduced_motion: bool,
+    pub reduced_transparency: bool,
+    pub high_contrast: bool,
+    pub power_saver: bool,
     pub snippets: SnippetReport,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            tab_width: 4,
+            insert_spaces: true,
+            show_line_numbers: true,
+            line_ending: LineEnding::Lf,
+            accent_mode: "theme".to_string(),
+            accent_color: "#357bd4".to_string(),
+            sidebar_visible: true,
+            sidebar_section: 0,
+            terminal_visible: false,
+            reduced_motion: false,
+            reduced_transparency: false,
+            high_contrast: false,
+            power_saver: false,
+            snippets: SnippetReport::default(),
+        }
+    }
 }
 
 impl AppSettings {
     pub fn load() -> Self {
-        let snippets = load_snippets(&default_snippet_dirs());
-        let gsettings = gio::SettingsSchemaSource::default()
-            .and_then(|source| source.lookup(SCHEMA_ID, true))
-            .map(|_| Settings::new(SCHEMA_ID));
-        Self {
-            gsettings,
-            snippets,
+        let mut settings = Self::default();
+        if let Some(path) = default_settings_path()
+            && let Ok(content) = fs::read_to_string(&path)
+        {
+            settings.apply_toml(&content);
         }
+        settings.snippets = load_snippets(&default_snippet_dirs());
+        settings.apply_snippets();
+        settings
     }
 
-    pub fn tab_width(&self) -> u32 {
-        if let Some(snippet) = self.snippets.get("tab-width") {
-            if let Ok(val) = snippet.value.parse::<u32>() {
-                return val.clamp(1, 16);
-            }
-        }
-        self.gsettings
-            .as_ref()
-            .map_or(4, |s| s.int("tab-width").clamp(1, 16) as u32)
-    }
-
-    pub fn set_tab_width(&self, width: u32) {
-        if self.snippets.is_locked("tab-width") {
+    pub fn save(&self) {
+        let Some(path) = default_settings_path() else {
             return;
-        }
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_int("tab-width", width.clamp(1, 16) as i32);
-        }
-    }
-
-    pub fn insert_spaces(&self) -> bool {
-        if let Some(snippet) = self.snippets.get("insert-spaces") {
-            if let Ok(val) = snippet.value.parse::<bool>() {
-                return val;
-            }
-        }
-        self.gsettings
-            .as_ref()
-            .is_none_or(|s| s.boolean("insert-spaces"))
-    }
-
-    pub fn set_insert_spaces(&self, val: bool) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_boolean("insert-spaces", val);
-        }
-    }
-
-    pub fn show_line_numbers(&self) -> bool {
-        if let Some(snippet) = self.snippets.get("show-line-numbers") {
-            if let Ok(val) = snippet.value.parse::<bool>() {
-                return val;
-            }
-        }
-        self.gsettings
-            .as_ref()
-            .is_none_or(|s| s.boolean("show-line-numbers"))
-    }
-
-    pub fn set_show_line_numbers(&self, val: bool) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_boolean("show-line-numbers", val);
-        }
-    }
-
-    pub fn line_ending(&self) -> LineEnding {
-        if let Some(snippet) = self.snippets.get("line-ending") {
-            return LineEnding::parse(&snippet.value);
-        }
-        self.gsettings.as_ref().map_or(LineEnding::Lf, |s| {
-            LineEnding::parse(&s.string("line-ending"))
-        })
-    }
-
-    pub fn set_line_ending(&self, ending: LineEnding) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_string("line-ending", ending.as_str());
-        }
-    }
-
-    pub fn accent_mode(&self) -> String {
-        if let Some(snippet) = self.snippets.get("accent-mode") {
-            return snippet.value.clone();
-        }
-        self.gsettings.as_ref().map_or_else(
-            || "theme".to_string(),
-            |s| s.string("accent-mode").to_string(),
-        )
-    }
-
-    pub fn set_accent_mode(&self, mode: &str) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_string("accent-mode", mode);
-        }
-    }
-
-    pub fn accent_color(&self) -> String {
-        if let Some(snippet) = self.snippets.get("accent-color") {
-            return snippet.value.clone();
-        }
-        self.gsettings.as_ref().map_or_else(
-            || "#357bd4".to_string(),
-            |s| s.string("accent-color").to_string(),
-        )
-    }
-
-    pub fn set_accent_color(&self, hex: &str) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_string("accent-color", hex);
-        }
-    }
-
-    pub fn ui_font(&self) -> String {
-        self.snippets
-            .get("ui-font")
-            .map(|v| v.value.clone())
-            .or_else(|| {
-                self.gsettings
-                    .as_ref()
-                    .map(|s| s.string("ui-font").to_string())
-            })
-            .unwrap_or_default()
-    }
-
-    pub fn mono_font(&self) -> String {
-        self.snippets
-            .get("mono-font")
-            .map(|v| v.value.clone())
-            .or_else(|| {
-                self.gsettings
-                    .as_ref()
-                    .map(|s| s.string("mono-font").to_string())
-            })
-            .unwrap_or_default()
-    }
-
-    pub fn serif_font(&self) -> String {
-        self.snippets
-            .get("serif-font")
-            .map(|v| v.value.clone())
-            .or_else(|| {
-                self.gsettings
-                    .as_ref()
-                    .map(|s| s.string("serif-font").to_string())
-            })
-            .unwrap_or_default()
-    }
-
-    pub fn sidebar_visible(&self) -> bool {
-        self.gsettings
-            .as_ref()
-            .is_none_or(|s| s.boolean("sidebar-visible"))
-    }
-
-    pub fn set_sidebar_visible(&self, val: bool) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_boolean("sidebar-visible", val);
-        }
-    }
-
-    pub fn sidebar_section(&self) -> i32 {
-        self.gsettings
-            .as_ref()
-            .map_or(0, |s| s.int("sidebar-section").clamp(0, 2))
-    }
-
-    pub fn set_sidebar_section(&self, section: i32) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_int("sidebar-section", section.clamp(0, 2));
-        }
-    }
-
-    pub fn terminal_visible(&self) -> bool {
-        self.gsettings
-            .as_ref()
-            .is_some_and(|s| s.boolean("terminal-visible"))
-    }
-
-    pub fn set_terminal_visible(&self, val: bool) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_boolean("terminal-visible", val);
-        }
-    }
-
-    pub fn reduced_motion(&self) -> bool {
-        self.gsettings
-            .as_ref()
-            .is_some_and(|s| s.boolean("reduced-motion"))
-    }
-
-    pub fn set_reduced_motion(&self, val: bool) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_boolean("reduced-motion", val);
-        }
-    }
-
-    pub fn reduced_transparency(&self) -> bool {
-        self.gsettings
-            .as_ref()
-            .is_some_and(|s| s.boolean("reduced-transparency"))
-    }
-
-    pub fn set_reduced_transparency(&self, val: bool) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_boolean("reduced-transparency", val);
-        }
-    }
-
-    pub fn high_contrast(&self) -> bool {
-        self.gsettings
-            .as_ref()
-            .is_some_and(|s| s.boolean("high-contrast"))
-    }
-
-    pub fn set_high_contrast(&self, val: bool) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_boolean("high-contrast", val);
-        }
-    }
-
-    pub fn power_saver(&self) -> bool {
-        self.gsettings
-            .as_ref()
-            .is_some_and(|s| s.boolean("power-saver"))
-    }
-
-    pub fn set_power_saver(&self, val: bool) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_boolean("power-saver", val);
-        }
-    }
-
-    pub fn window_size(&self) -> (i32, i32) {
-        let Some(s) = &self.gsettings else {
-            return (1360, 860);
         };
-        (
-            s.int("window-width").clamp(480, 7680),
-            s.int("window-height").clamp(360, 4320),
-        )
-    }
-
-    pub fn set_window_size(&self, width: i32, height: i32) {
-        if let Some(s) = &self.gsettings {
-            let _ = s.set_int("window-width", width.clamp(480, 7680));
-            let _ = s.set_int("window-height", height.clamp(360, 4320));
+        if let Some(parent) = path.parent() {
+            let _ = fs::create_dir_all(parent);
         }
+        let content = format!(
+            "\
+tab_width = {}
+insert_spaces = {}
+show_line_numbers = {}
+line_ending = \"{}\"
+accent_mode = \"{}\"
+accent_color = \"{}\"
+sidebar_visible = {}
+sidebar_section = {}
+terminal_visible = {}
+reduced_motion = {}
+reduced_transparency = {}
+high_contrast = {}
+power_saver = {}
+",
+            self.tab_width,
+            self.insert_spaces,
+            self.show_line_numbers,
+            self.line_ending.as_str(),
+            self.accent_mode,
+            self.accent_color,
+            self.sidebar_visible,
+            self.sidebar_section,
+            self.terminal_visible,
+            self.reduced_motion,
+            self.reduced_transparency,
+            self.high_contrast,
+            self.power_saver,
+        );
+        let _ = fs::write(path, content);
     }
 
     pub fn is_solid_surface(&self) -> bool {
-        self.reduced_transparency() || self.high_contrast() || self.power_saver()
+        self.reduced_transparency || self.high_contrast || self.power_saver
+    }
+
+    fn apply_toml(&mut self, content: &str) {
+        let Ok(table) = toml::from_str::<toml::Table>(content) else {
+            return;
+        };
+        if let Some(v) = table.get("tab_width").and_then(toml::Value::as_integer) {
+            self.tab_width = v.clamp(1, 16) as u32;
+        }
+        if let Some(v) = table.get("insert_spaces").and_then(toml::Value::as_bool) {
+            self.insert_spaces = v;
+        }
+        if let Some(v) = table
+            .get("show_line_numbers")
+            .and_then(toml::Value::as_bool)
+        {
+            self.show_line_numbers = v;
+        }
+        if let Some(v) = table.get("line_ending").and_then(toml::Value::as_str) {
+            self.line_ending = LineEnding::parse(v);
+        }
+        if let Some(v) = table.get("accent_mode").and_then(toml::Value::as_str) {
+            self.accent_mode = v.to_string();
+        }
+        if let Some(v) = table.get("accent_color").and_then(toml::Value::as_str) {
+            self.accent_color = v.to_string();
+        }
+        if let Some(v) = table.get("sidebar_visible").and_then(toml::Value::as_bool) {
+            self.sidebar_visible = v;
+        }
+        if let Some(v) = table
+            .get("sidebar_section")
+            .and_then(toml::Value::as_integer)
+        {
+            self.sidebar_section = v.clamp(0, 2) as usize;
+        }
+        if let Some(v) = table.get("terminal_visible").and_then(toml::Value::as_bool) {
+            self.terminal_visible = v;
+        }
+        if let Some(v) = table.get("reduced_motion").and_then(toml::Value::as_bool) {
+            self.reduced_motion = v;
+        }
+        if let Some(v) = table
+            .get("reduced_transparency")
+            .and_then(toml::Value::as_bool)
+        {
+            self.reduced_transparency = v;
+        }
+        if let Some(v) = table.get("high_contrast").and_then(toml::Value::as_bool) {
+            self.high_contrast = v;
+        }
+        if let Some(v) = table.get("power_saver").and_then(toml::Value::as_bool) {
+            self.power_saver = v;
+        }
+    }
+
+    fn apply_snippets(&mut self) {
+        if let Some(v) = self
+            .snippets
+            .get("tab-width")
+            .and_then(|s| s.value.parse::<u32>().ok())
+        {
+            self.tab_width = v.clamp(1, 16);
+        }
+        if let Some(v) = self
+            .snippets
+            .get("insert-spaces")
+            .and_then(|s| s.value.parse::<bool>().ok())
+        {
+            self.insert_spaces = v;
+        }
+        if let Some(v) = self
+            .snippets
+            .get("show-line-numbers")
+            .and_then(|s| s.value.parse::<bool>().ok())
+        {
+            self.show_line_numbers = v;
+        }
+        if let Some(v) = self.snippets.get("line-ending") {
+            self.line_ending = LineEnding::parse(&v.value);
+        }
+        if let Some(v) = self.snippets.get("accent-mode") {
+            self.accent_mode = v.value.clone();
+        }
+        if let Some(v) = self.snippets.get("accent-color") {
+            self.accent_color = v.value.clone();
+        }
+    }
+}
+
+pub fn default_settings_path() -> Option<PathBuf> {
+    if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
+        return Some(PathBuf::from(xdg).join("rcode").join("settings.toml"));
+    }
+    std::env::var_os("HOME").map(|home| {
+        PathBuf::from(home)
+            .join(".config")
+            .join("rcode")
+            .join("settings.toml")
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_settings_applies_toml_and_clamps_ranges() {
+        let mut s = AppSettings::default();
+        s.apply_toml("tab_width = 99\naccent_mode = \"manual\"\npower_saver = true\n");
+        assert_eq!(s.tab_width, 16);
+        assert_eq!(s.accent_mode, "manual");
+        assert!(s.power_saver);
+        assert!(s.is_solid_surface());
     }
 }

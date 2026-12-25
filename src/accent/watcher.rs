@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::accent::palette::{Rgb, DEFAULT_ACCENT};
+use crate::accent::palette::{DEFAULT_ACCENT, Rgb};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AccentSource {
@@ -44,13 +44,13 @@ pub fn read_rshell_accent(config_dir: &Path) -> ResolvedAccent {
     }
 
     let tokens_toml = config_dir.join("tokens.toml");
-    if let Ok(content) = std::fs::read_to_string(&tokens_toml) {
-        if let Some(color) = extract_toml_hex(&content, "accent") {
-            return ResolvedAccent {
-                color,
-                source: AccentSource::ThemeTokens,
-            };
-        }
+    if let Ok(content) = std::fs::read_to_string(&tokens_toml)
+        && let Some(color) = extract_toml_hex(&content, "accent")
+    {
+        return ResolvedAccent {
+            color,
+            source: AccentSource::ThemeTokens,
+        };
     }
 
     ResolvedAccent {
@@ -67,12 +67,12 @@ pub fn extract_json_hex(content: &str, key: &str) -> Option<Rgb> {
         let rest = content[abs..].trim_start();
         if let Some(after_colon) = rest.strip_prefix(':') {
             let value_part = after_colon.trim_start();
-            if let Some(quoted) = value_part.strip_prefix('"') {
-                if let Some(end) = quoted.find('"') {
-                    let candidate = &quoted[..end];
-                    if let Ok(rgb) = Rgb::from_hex(candidate) {
-                        return Some(rgb);
-                    }
+            if let Some(quoted) = value_part.strip_prefix('"')
+                && let Some(end) = quoted.find('"')
+            {
+                let candidate = &quoted[..end];
+                if let Ok(rgb) = Rgb::from_hex(candidate) {
+                    return Some(rgb);
                 }
             }
         }

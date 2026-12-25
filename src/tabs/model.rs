@@ -147,16 +147,6 @@ impl TabModel {
         }
     }
 
-    pub fn set_path(&mut self, id: usize, path: PathBuf) {
-        if let Some(entry) = self.find_mut(id) {
-            entry.title = path
-                .file_name()
-                .and_then(|s| s.to_str())
-                .map_or_else(|| format!("Untitled {id}"), ToOwned::to_owned);
-            entry.path = Some(path);
-        }
-    }
-
     pub fn toggle_split(&mut self) {
         if !self.split {
             self.split = true;

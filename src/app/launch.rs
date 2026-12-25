@@ -1,14 +1,9 @@
 use std::path::PathBuf;
 
-use gio::prelude::*;
-use gtk::prelude::*;
-use gtk4 as gtk;
+use gpui::{AppContext, Bounds, WindowBounds, WindowOptions, px, size};
 
-use crate::app::window::build_window;
+use crate::app::workspace::Workspace;
 use crate::config::settings::AppSettings;
-use crate::error::Result;
-
-pub const APP_ID: &str = "io.github.retblast.rcode";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LaunchMode {
@@ -29,27 +24,26 @@ pub fn parse_launch_mode(arg: Option<PathBuf>) -> LaunchMode {
     }
 }
 
-pub fn run() -> Result<()> {
-    gio::resources_register_include!("rcode.gresource")
-        .map_err(|err| crate::error::Error::resource(err.to_string()))?;
+pub fn run() {
+    let arg = std::env::args_os().nth(1).map(PathBuf::from);
+    let mode = parse_launch_mode(arg);
+    let settings = AppSettings::load();
 
-    let app = gtk::Application::builder()
-        .application_id(APP_ID)
-        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
-        .build();
-
-    app.connect_command_line(|application, cmd| {
-        let args = cmd.arguments();
-        let target = args.get(1).map(PathBuf::from);
-        let mode = parse_launch_mode(target);
-        let settings = AppSettings::load();
-        let window = build_window(application, settings, mode);
-        window.present();
-        glib::ExitCode::SUCCESS.into()
+    gpui_platform::application().run(move |cx| {
+        let bounds = Bounds::centered(None, size(px(1360.0), px(860.0)), cx);
+        let options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(bounds)),
+            titlebar: None,
+            window_min_size: Some(size(px(560.0), px(400.0))),
+            ..Default::default()
+        };
+        let mode_for_win = mode.clone();
+        let settings_for_win = settings.clone();
+        cx.open_window(options, move |_window, cx| {
+            cx.new(|cx| Workspace::new(settings_for_win, mode_for_win, cx))
+        })
+        .detach();
     });
-
-    let _code = app.run();
-    Ok(())
 }
 
 #[cfg(test)]

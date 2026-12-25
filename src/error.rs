@@ -15,7 +15,6 @@ pub enum Error {
     InvalidUtf8 {
         path: PathBuf,
     },
-    Resource(String),
 }
 
 impl Error {
@@ -29,10 +28,6 @@ impl Error {
 
     pub fn invalid_color(raw: impl Into<String>) -> Self {
         Self::InvalidColor(raw.into())
-    }
-
-    pub fn resource(msg: impl Into<String>) -> Self {
-        Self::Resource(msg.into())
     }
 }
 
@@ -53,7 +48,6 @@ impl fmt::Display for Error {
             Self::InvalidUtf8 { path } => {
                 write!(f, "File is not valid UTF-8: {}", path.display())
             }
-            Self::Resource(msg) => write!(f, "Resource error: {msg}"),
         }
     }
 }

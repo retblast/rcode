@@ -1,2 +1,2 @@
 pub mod launch;
-pub mod window;
+pub mod workspace;

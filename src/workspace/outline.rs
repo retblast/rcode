@@ -68,11 +68,7 @@ fn parse_after_keyword(trimmed: &str, keyword: &str) -> Option<String> {
         .chars()
         .take_while(|ch| ch.is_alphanumeric() || *ch == '_' || *ch == '<' || *ch == '>')
         .collect();
-    if name.is_empty() {
-        None
-    } else {
-        Some(name)
-    }
+    if name.is_empty() { None } else { Some(name) }
 }
 
 #[cfg(test)]

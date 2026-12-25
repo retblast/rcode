@@ -1,47 +1,58 @@
 {
-	description = "rcodE - a GTK4 + Rust code editor";
+  description = "rcodE - native Wayland code editor built with Rust, GPUI, and Meniscus";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-	inputs.nixpkgs.url = "nixpkgs/nixos-unstable";
-
-	outputs =
-		{ self, nixpkgs }:
-		let
-			system = "x86_64-linux";
-			pkgs = nixpkgs.legacyPackages.${system};
-		in
-		{
-			devShells.${system}.default = pkgs.mkShell {
-				packages = with pkgs; [
-					rustc
-					cargo
-					clippy
-					rust-analyzer
-					gcc
-					pkg-config
-					# Runtime dependency of the git status provider.
-					git
-					(python3.withPackages (ps: [ ps.pillow ]))
-					glib
-					# SVG loader for gdk-pixbuf. Without it, the design icons
-					# fail to load silently in the dev shell.
-					librsvg
-					gtk4
-					gtksourceview5
-					blueprint-compiler
-					# UI verification: headless display, synthetic input,
-					# screenshots and pixel analysis.
-					xvfb-run
-					xdotool
-					imagemagick
-				];
-
-				RUST_SRC_PATH = toString pkgs.rustPlatform.rustLibSrc;
-
-				shellHook = ''
-					mkdir -p data/schemas
-					glib-compile-schemas --strict --targetdir=data/schemas data/
-					export GSETTINGS_SCHEMA_DIR="$PWD/data/schemas''${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}"
-				'';
-			};
-		};
+  outputs =
+    { self, nixpkgs, ... }:
+    let
+      system = "x86_64-linux";
+      pkgs = nixpkgs.legacyPackages.${system};
+      inherit (pkgs) lib;
+      libraries = with pkgs; [
+        fontconfig
+        freetype
+        libdrm
+        libgcc
+        libx11
+        libxcb
+        libxkbcommon
+        openssl
+        vulkan-loader
+        wayland
+      ];
+      tools = with pkgs; [
+        clang
+        cmake
+        pkg-config
+      ];
+      fonts = pkgs.makeFontsConf {
+        fontDirectories = with pkgs; [
+          cantarell-fonts
+          dejavu_fonts
+          noto-fonts-cjk-sans
+          noto-fonts-color-emoji
+        ];
+      };
+    in
+    {
+      devShells.${system}.default = pkgs.mkShell {
+        strictDeps = true;
+        packages =
+          tools
+          ++ (with pkgs; [
+            cargo
+            rustc
+            rustfmt
+            clippy
+            rust-analyzer
+            dbus
+            git
+            fontconfig.bin
+            xvfb-run
+          ]);
+        buildInputs = libraries;
+        LD_LIBRARY_PATH = lib.makeLibraryPath libraries;
+        FONTCONFIG_FILE = fonts;
+      };
+    };
 }

@@ -31,6 +31,7 @@ impl SnippetReport {
         self.values.get(key)
     }
 
+    #[cfg(test)]
     pub fn is_locked(&self, key: &str) -> bool {
         self.values.get(key).is_some_and(|v| v.locked)
     }
@@ -107,16 +108,16 @@ pub fn apply_snippet_content(
                 .push(format!("{}:{}: empty key", source.display(), idx + 1));
             continue;
         }
-        if let Some(existing) = report.values.get(&key) {
-            if existing.value != value {
-                report.conflicts.push(SnippetConflict {
-                    key: key.clone(),
-                    first_source: existing.source.clone(),
-                    first_value: existing.value.clone(),
-                    second_source: source.to_path_buf(),
-                    second_value: value.clone(),
-                });
-            }
+        if let Some(existing) = report.values.get(&key)
+            && existing.value != value
+        {
+            report.conflicts.push(SnippetConflict {
+                key: key.clone(),
+                first_source: existing.source.clone(),
+                first_value: existing.value.clone(),
+                second_source: source.to_path_buf(),
+                second_value: value.clone(),
+            });
         }
         let keep_locked = report.values.get(&key).is_some_and(|v| v.locked) || locked;
         report.values.insert(
@@ -135,10 +136,10 @@ fn is_read_only(path: &Path) -> bool {
     if path.starts_with("/nix/store") {
         return true;
     }
-    if let Ok(target) = fs::read_link(path) {
-        if target.starts_with("/nix/store") {
-            return true;
-        }
+    if let Ok(target) = fs::read_link(path)
+        && target.starts_with("/nix/store")
+    {
+        return true;
     }
     fs::metadata(path)
         .map(|meta| meta.permissions().readonly())

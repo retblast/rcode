@@ -17,11 +17,7 @@ pub fn query_git(root: &Path) -> GitSnapshot {
         .filter(|out| out.status.success())
         .and_then(|out| {
             let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            if text.is_empty() {
-                None
-            } else {
-                Some(text)
-            }
+            if text.is_empty() { None } else { Some(text) }
         });
 
     if branch.is_none() {
@@ -33,22 +29,21 @@ pub fn query_git(root: &Path) -> GitSnapshot {
         .args(["status", "--porcelain"])
         .current_dir(root)
         .output()
+        && out.status.success()
     {
-        if out.status.success() {
-            let text = String::from_utf8_lossy(&out.stdout);
-            for line in text.lines() {
-                if line.len() < 4 {
-                    continue;
-                }
-                let code = line[..2].trim();
-                let rel = line[3..].trim();
-                if rel.is_empty() || code.is_empty() {
-                    continue;
-                }
-                let display = if code == "??" { "U" } else { code };
-                let target = rel.split(" -> ").last().unwrap_or(rel);
-                statuses.insert(root.join(target), display.chars().take(1).collect());
+        let text = String::from_utf8_lossy(&out.stdout);
+        for line in text.lines() {
+            if line.len() < 4 {
+                continue;
             }
+            let code = line[..2].trim();
+            let rel = line[3..].trim();
+            if rel.is_empty() || code.is_empty() {
+                continue;
+            }
+            let display = if code == "??" { "U" } else { code };
+            let target = rel.split(" -> ").last().unwrap_or(rel);
+            statuses.insert(root.join(target), display.chars().take(1).collect());
         }
     }
 
