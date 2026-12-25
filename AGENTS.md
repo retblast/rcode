@@ -41,7 +41,10 @@ To add knowledge, put a Markdown file in `agents/` and list it in
 ## Local architecture overrides
 
 - rcodE uses `retblast/gpui` and `retblast/meniscus` (`meniscus-core`,
-  `meniscus-client`, `meniscus-ui`) pinned to the same revisions as `rterm`.
+  `meniscus-client`, `meniscus-ui`), tracking `retblast/meniscus` `main`
+  directly (do not blindly copy another app's older pin).
+- Use `meniscus_ui::tab::tab_folder_styled` with `TabStyle::from_tokens` for
+  the River Slate tab bar and editor sheet.
 - Keep `main.rs` and every `mod.rs` to module wiring only.
 - Return typed `crate::Result<T>` / `crate::Error` with readable `Display`.
 - Avoid `unwrap()` and `expect()`, including in tests.

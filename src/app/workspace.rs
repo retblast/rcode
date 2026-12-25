@@ -7,6 +7,7 @@ use gpui::{
     rgb, rgba,
 };
 use meniscus_core::theme::Tokens;
+use meniscus_ui::tab::{TabFolderEntry, TabPane, TabStyle, tab_folder_styled};
 use meniscus_ui::{button, pebble, row};
 use nucleo_matcher::pattern::{CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config as MatchConfig, Matcher, Utf32Str};
@@ -810,24 +811,66 @@ impl Workspace {
         side.child(seg)
     }
 
-    fn render_top_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_tab_folder(&self, window: &Window, cx: &mut Context<Self>) -> gpui::AnyElement {
         let tokens = self.tokens.clone();
-        let mut tabs_row = div()
-            .id("tabs-strip")
-            .flex_1()
-            .flex()
-            .items_end()
-            .gap(px(4.0))
-            .overflow_x_scroll()
-            .pt(px(6.0));
-
+        let style = TabStyle::from_tokens(&tokens);
+        let mut entries: Vec<TabFolderEntry> = Vec::new();
+        let mut active_idx: usize = 0;
         let mut split_drawn = false;
-        for entry in self.tabs.entries() {
-            if self.tabs.split && self.tabs.is_split_pair(entry.id) {
+
+        for doc_entry in self.tabs.entries() {
+            if self.tabs.split && self.tabs.is_split_pair(doc_entry.id) {
                 if split_drawn {
                     continue;
                 }
                 split_drawn = true;
+                active_idx = entries.len();
+                let mut panes = Vec::new();
+                let mut active_pane = 0usize;
+
+                for (pane_idx, maybe_id) in
+                    [self.tabs.left, self.tabs.right].into_iter().enumerate()
+                {
+                    if let Some(id) = maybe_id
+                        && let Some(item) = self.tabs.find(id)
+                    {
+                        if (pane_idx == 0 && self.tabs.active_side == PaneSide::Left)
+                            || (pane_idx == 1 && self.tabs.active_side == PaneSide::Right)
+                        {
+                            active_pane = panes.len();
+                        }
+                        let dirty = if item.dirty { " •" } else { "" };
+                        let label = format!("{}{dirty}", item.title);
+                        let close_label = if self.alt_held {
+                            "Close both split files".to_string()
+                        } else {
+                            format!("Close {}", item.title)
+                        };
+                        let alt_held = self.alt_held;
+                        let on_select = Box::new(cx.listener(move |this, _, _, cx| {
+                            this.tabs.focus_entry(id);
+                            cx.notify();
+                        }));
+                        let on_close = Box::new(cx.listener(move |this, _, _, cx| {
+                            if alt_held || this.alt_held {
+                                this.dispatch_menu(MenuCommand::CloseBothSplit);
+                            } else {
+                                this.tabs.close_entry(id);
+                                this.docs.remove(&id);
+                            }
+                            cx.notify();
+                        }));
+                        panes.push(TabPane {
+                            id: SharedString::from(format!("pane-{id}")),
+                            label: SharedString::from(label),
+                            icon: None,
+                            on_select,
+                            on_close: Some(on_close),
+                            close_label: SharedString::from(close_label),
+                        });
+                    }
+                }
+
                 let left_title = self
                     .tabs
                     .left
@@ -838,108 +881,75 @@ impl Workspace {
                     .right
                     .and_then(|id| self.tabs.find(id))
                     .map_or("No file", |e| e.title.as_str());
-                let label = if self.alt_held {
-                    format!("{left_title}  │  {right_title}  [Close both]")
-                } else {
-                    format!("{left_title}  │  {right_title}")
-                };
-                tabs_row = tabs_row.child(
-                    div()
-                        .id("split-tab-pill")
-                        .h(px(36.0))
-                        .px(px(12.0))
-                        .rounded_t(px(10.0))
-                        .bg(self.paper_bg())
-                        .text_color(if self.alt_held {
-                            rgb(0xc01c28).into()
-                        } else {
-                            self.accent_ink()
-                        })
-                        .text_size(px(13.0))
-                        .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .flex()
-                        .items_center()
-                        .gap(px(6.0))
-                        .child(label)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            if this.alt_held {
-                                this.dispatch_menu(MenuCommand::CloseBothSplit);
-                                cx.notify();
-                            }
-                        })),
-                );
+
+                entries.push(TabFolderEntry {
+                    id: SharedString::from("split-tab-group"),
+                    label: SharedString::from(format!("{left_title} │ {right_title}")),
+                    content: div().into_any_element(),
+                    on_select: Box::new(cx.listener(|_, _, _, cx| cx.notify())),
+                    on_close: Some(Box::new(cx.listener(|this, _, _, cx| {
+                        this.dispatch_menu(MenuCommand::CloseBothSplit);
+                        cx.notify();
+                    }))),
+                    close_label: SharedString::from("Close both split files"),
+                    panes,
+                    active_pane,
+                    reveal: None,
+                    on_reveal_change: None,
+                });
             } else {
-                let is_current = !self.tabs.split && self.tabs.left == Some(entry.id);
-                let id = entry.id;
-                let dirty = if entry.dirty { " •" } else { "" };
-                let label = format!("{}{dirty}", entry.title);
-                tabs_row = tabs_row.child(
-                    div()
-                        .id(SharedString::from(format!("tab-{id}")))
-                        .h(px(36.0))
-                        .px(px(10.0))
-                        .rounded_t(px(10.0))
-                        .bg(if is_current {
-                            self.paper_bg()
-                        } else {
-                            rgba(0xeae8e2dd).into()
-                        })
-                        .text_color(if is_current {
-                            self.accent_ink()
-                        } else {
-                            rgb(0x454e55).into()
-                        })
-                        .text_size(px(13.0))
-                        .font_weight(if is_current {
-                            gpui::FontWeight::SEMIBOLD
-                        } else {
-                            gpui::FontWeight::NORMAL
-                        })
-                        .flex()
-                        .items_center()
-                        .gap(px(6.0))
-                        .child(
-                            div()
-                                .id(SharedString::from(format!("tab-sel-{id}")))
-                                .child(label)
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.tabs.focus_entry(id);
-                                    cx.notify();
-                                })),
-                        )
-                        .child(
-                            div()
-                                .id(SharedString::from(format!("tab-close-{id}")))
-                                .text_size(px(12.0))
-                                .text_color(rgb(0x5c666e))
-                                .child("×")
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.tabs.close_entry(id);
-                                    this.docs.remove(&id);
-                                    cx.notify();
-                                })),
-                        ),
-                );
+                let id = doc_entry.id;
+                let is_current = !self.tabs.split && self.tabs.left == Some(id);
+                if is_current {
+                    active_idx = entries.len();
+                }
+                let dirty = if doc_entry.dirty { " •" } else { "" };
+                let label = format!("{}{dirty}", doc_entry.title);
+                let close_label = format!("Close {}", doc_entry.title);
+                entries.push(TabFolderEntry {
+                    id: SharedString::from(format!("tab-{id}")),
+                    label: SharedString::from(label),
+                    content: div().into_any_element(),
+                    on_select: Box::new(cx.listener(move |this, _, _, cx| {
+                        this.tabs.focus_entry(id);
+                        cx.notify();
+                    })),
+                    on_close: Some(Box::new(cx.listener(move |this, _, _, cx| {
+                        this.tabs.close_entry(id);
+                        this.docs.remove(&id);
+                        cx.notify();
+                    }))),
+                    close_label: SharedString::from(close_label),
+                    panes: Vec::new(),
+                    active_pane: 0,
+                    reveal: None,
+                    on_reveal_change: None,
+                });
             }
         }
 
-        tabs_row = tabs_row.child(pebble::button_with_style(
-            "tab-new-btn",
-            "New tab",
-            "+",
-            None,
-            true,
-            pebble::Style::circle(),
-            &tokens,
-            cx.listener(|this, _, _, cx| {
-                this.new_untitled();
-                cx.notify();
-            }),
-        ));
+        let mut trailing =
+            div()
+                .flex()
+                .items_center()
+                .gap(px(6.0))
+                .pb(px(4.0))
+                .child(pebble::button_with_style(
+                    "tab-new-btn",
+                    "New tab",
+                    "+",
+                    None,
+                    true,
+                    pebble::Style::circle(),
+                    &tokens,
+                    cx.listener(|this, _, _, cx| {
+                        this.new_untitled();
+                        cx.notify();
+                    }),
+                ));
 
-        let mut tools = div().flex().items_center().gap(px(6.0));
         if !self.sidebar_visible {
-            tools = tools.child(pebble::button_with_style(
+            trailing = trailing.child(pebble::button_with_style(
                 "side-show-top",
                 "Show sidebar",
                 "◧",
@@ -955,7 +965,8 @@ impl Workspace {
                 }),
             ));
         }
-        tools = tools
+
+        trailing = trailing
             .child(pebble::button_with_style(
                 "run-btn",
                 "Run project",
@@ -1003,13 +1014,21 @@ impl Workspace {
                 }),
             ));
 
-        div()
-            .h(px(54.0))
-            .flex()
-            .items_center()
-            .gap(px(8.0))
-            .child(tabs_row)
-            .child(tools)
+        let panel_content = self.render_paper_body(cx).into_any_element();
+
+        tab_folder_styled(
+            "rcode-tab-folder",
+            entries,
+            active_idx,
+            Some(trailing.into_any_element()),
+            |_event, _window, _cx| {},
+            panel_content,
+            style,
+            &tokens,
+            window,
+            cx,
+        )
+        .into_any_element()
     }
 
     fn render_editor_pane(
@@ -1109,7 +1128,6 @@ impl Workspace {
             .py(px(10.0))
             .overflow_y_scroll()
             .overflow_x_scroll()
-            .bg(self.paper_bg())
             .flex()
             .flex_col();
 
@@ -1124,9 +1142,9 @@ impl Workspace {
                 .items_center()
                 .h(px(21.5))
                 .bg(if is_cur {
-                    rgb(0xf1f6fc).into()
+                    rgba(0xd4e3f644)
                 } else {
-                    self.paper_bg()
+                    rgba(0x00000000)
                 })
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.tabs.active_side = side;
@@ -1164,7 +1182,7 @@ impl Workspace {
         code_col.into_any_element()
     }
 
-    fn render_paper_card(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_paper_body(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let active = self.tabs.active_id().and_then(|id| self.tabs.find(id));
         let crumb_text = match (&self.project_root, active.and_then(|e| e.path.as_deref())) {
             (Some(root), Some(path)) => path
@@ -1217,11 +1235,6 @@ impl Workspace {
             .min_h(px(0.0))
             .flex()
             .flex_col()
-            .bg(self.paper_bg())
-            .rounded_tr(px(14.0))
-            .rounded_b(px(14.0))
-            .border_1()
-            .border_color(rgba(0x00000014))
             .overflow_hidden()
             .child(crumb)
             .child(panes)
@@ -1765,7 +1778,7 @@ impl Workspace {
 }
 
 impl Render for Workspace {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.poll_terminal_output();
 
         let frame_bg = if self.settings.is_solid_surface() {
@@ -1779,10 +1792,15 @@ impl Render for Workspace {
             .min_w(px(0.0))
             .h_full()
             .px(px(11.0))
+            .pt(px(8.0))
             .flex()
             .flex_col()
-            .child(self.render_top_bar(cx))
-            .child(self.render_paper_card(cx));
+            .child(
+                div()
+                    .flex_1()
+                    .min_h(px(0.0))
+                    .child(self.render_tab_folder(window, cx)),
+            );
 
         if self.terminal_visible {
             main_col = main_col.child(self.render_terminal(cx));
