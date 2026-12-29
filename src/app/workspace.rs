@@ -864,6 +864,10 @@ impl Workspace {
                             id: SharedString::from(format!("pane-{id}")),
                             label: SharedString::from(label),
                             icon: None,
+                            leading: None,
+                            status: None,
+                            accessory: None,
+                            middle_click_close: true,
                             on_select,
                             on_close: Some(on_close),
                             close_label: SharedString::from(close_label),
@@ -896,6 +900,8 @@ impl Workspace {
                     active_pane,
                     reveal: None,
                     on_reveal_change: None,
+                    on_reorder: None,
+                    on_cycle: None,
                 });
             } else {
                 let id = doc_entry.id;
@@ -924,6 +930,8 @@ impl Workspace {
                     active_pane: 0,
                     reveal: None,
                     on_reveal_change: None,
+                    on_reorder: None,
+                    on_cycle: None,
                 });
             }
         }

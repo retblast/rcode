@@ -4,11 +4,11 @@ version = "0.2.0"
 edition = "2024"
 
 [dependencies]
-gpui = { git = "https://github.com/retblast/gpui.git", rev = "32e777506226813e1a20199347e121230894e21e" }
-gpui_platform = { git = "https://github.com/retblast/gpui.git", rev = "32e777506226813e1a20199347e121230894e21e", features = ["wayland"] }
-meniscus-core = { git = "https://github.com/retblast/meniscus.git", rev = "d42d01e632f34ecb096385571f8589d39bf1b71f" }
-meniscus-client = { git = "https://github.com/retblast/meniscus.git", rev = "d42d01e632f34ecb096385571f8589d39bf1b71f" }
-meniscus-ui = { git = "https://github.com/retblast/meniscus.git", rev = "d42d01e632f34ecb096385571f8589d39bf1b71f" }
+gpui = { git = "https://github.com/retblast/gpui.git", branch = "meniscus" }
+gpui_platform = { git = "https://github.com/retblast/gpui.git", branch = "meniscus", features = ["wayland"] }
+meniscus-core = { git = "https://github.com/retblast/meniscus.git", rev = "d6a596c11f4847eda2185de621ef8ec6a16f2a5c" }
+meniscus-client = { git = "https://github.com/retblast/meniscus.git", rev = "d6a596c11f4847eda2185de621ef8ec6a16f2a5c" }
+meniscus-ui = { git = "https://github.com/retblast/meniscus.git", rev = "d6a596c11f4847eda2185de621ef8ec6a16f2a5c" }
 nucleo-matcher = "0.3"
 serde_json = "1"
 toml = "0.9"
