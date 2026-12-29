@@ -39,8 +39,8 @@ pub fn run() {
         };
         let mode_for_win = mode.clone();
         let settings_for_win = settings.clone();
-        cx.open_window(options, move |_window, cx| {
-            cx.new(|cx| Workspace::new(settings_for_win, mode_for_win, cx))
+        cx.open_window(options, move |window, cx| {
+            cx.new(|cx| Workspace::new(window, settings_for_win, mode_for_win, cx))
         })
         .detach();
     });
