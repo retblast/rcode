@@ -12,6 +12,7 @@ changes. If a crate has no entry here, it should not be a dependency.
 | meniscus-core | Shared Meniscus design tokens, color contrast, and preference resolution (`retblast/meniscus`). |
 | meniscus-client | Shared Meniscus compositor/client integration (`retblast/meniscus`). |
 | meniscus-ui | Shared Meniscus controls (`pebble`, `button`, `row`, `tab`, `materials`, `compositor`). |
+| log | Logging macros for opt-in startup features (UI snapshot socket). |
 | nucleo-matcher | Fuzzy scoring for the project file palette (`Ctrl+P`). |
 | serde_json | Reading `rshell` `shell.json` accent settings (matching `rterm`). |
 | toml | Reading `rshell` `tokens.toml` and `rcode` `settings.toml` (matching `rterm`). |

@@ -75,6 +75,7 @@ pub struct Workspace {
     alt_held: bool,
     status_notice: Option<String>,
     focus_handle: FocusHandle,
+    _snapshot_ipc: Option<gpui::UiSnapshotIpcHandle>,
 }
 
 impl Focusable for Workspace {
@@ -84,7 +85,32 @@ impl Focusable for Workspace {
 }
 
 impl Workspace {
-    pub fn new(settings: AppSettings, mode: LaunchMode, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        window: &mut Window,
+        settings: AppSettings,
+        mode: LaunchMode,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let _snapshot_ipc = match std::env::var("GPUI_UI_SNAPSHOT_SOCKET") {
+            Ok(path) if !path.trim().is_empty() => {
+                window.set_ui_snapshot_enabled(true);
+                match window.start_ui_snapshot_socket(&path, cx) {
+                    Ok(handle) => {
+                        log::info!("UI snapshot socket listening on {path}");
+                        Some(handle)
+                    }
+                    Err(err) => {
+                        log::warn!("failed to start UI snapshot socket on {path}: {err}");
+                        None
+                    }
+                }
+            }
+            Ok(_) => {
+                log::warn!("GPUI_UI_SNAPSHOT_SOCKET is set but empty; ignoring");
+                None
+            }
+            Err(_) => None,
+        };
         let tokens = build_tokens(&settings, true);
         let simple_mode = matches!(mode, LaunchMode::Simple { .. });
         let initial_cwd = match &mode {
@@ -131,6 +157,7 @@ impl Workspace {
             alt_held: false,
             status_notice: None,
             focus_handle: cx.focus_handle(),
+            _snapshot_ipc,
         };
 
         match mode {
