@@ -46,7 +46,128 @@ enum Overlay {
 struct DocBuffer {
     content: String,
     cursor_line: u32,
+    cursor_col: usize,
     symbols: Vec<OutlineSymbol>,
+}
+
+impl DocBuffer {
+    fn line_texts(&self) -> Vec<&str> {
+        self.content.split('\n').collect()
+    }
+
+    fn clamp_cursor(&mut self) {
+        let lines = self.line_texts();
+        let clamped = self.cursor_line.clamp(1, lines.len().max(1) as u32);
+        let len = lines
+            .get((clamped - 1) as usize)
+            .map_or(0, |l| l.chars().count());
+        self.cursor_line = clamped;
+        self.cursor_col = self.cursor_col.min(len);
+    }
+
+    fn cursor_byte_offset(&self) -> usize {
+        let mut offset = 0;
+        for (idx, line) in self.content.split('\n').enumerate() {
+            if idx + 1 == self.cursor_line as usize {
+                return offset
+                    + line
+                        .char_indices()
+                        .nth(self.cursor_col)
+                        .map_or(line.len(), |(byte, _)| byte);
+            }
+            offset += line.len() + 1;
+        }
+        offset
+    }
+
+    fn set_cursor_from_offset(&mut self, offset: usize) {
+        let offset = offset.min(self.content.len());
+        let before = &self.content[..offset];
+        self.cursor_line = before.matches('\n').count() as u32 + 1;
+        self.cursor_col = before
+            .rsplit('\n')
+            .next()
+            .map_or(0, |last| last.chars().count());
+    }
+
+    fn insert_text(&mut self, text: &str) -> bool {
+        if text.is_empty() {
+            return false;
+        }
+        let offset = self.cursor_byte_offset();
+        self.content.insert_str(offset, text);
+        self.set_cursor_from_offset(offset + text.len());
+        true
+    }
+
+    fn backspace(&mut self) -> bool {
+        let offset = self.cursor_byte_offset();
+        let Some(ch) = self.content[..offset].chars().last() else {
+            return false;
+        };
+        let start = offset - ch.len_utf8();
+        self.content.replace_range(start..offset, "");
+        self.set_cursor_from_offset(start);
+        true
+    }
+
+    fn delete_forward(&mut self) -> bool {
+        let offset = self.cursor_byte_offset();
+        let Some(ch) = self.content[offset..].chars().next() else {
+            return false;
+        };
+        self.content
+            .replace_range(offset..offset + ch.len_utf8(), "");
+        true
+    }
+
+    fn move_left(&mut self) {
+        if self.cursor_col > 0 {
+            self.cursor_col -= 1;
+        } else if self.cursor_line > 1 {
+            self.cursor_line -= 1;
+            self.cursor_col = usize::MAX;
+            self.clamp_cursor();
+        }
+    }
+
+    fn move_right(&mut self) {
+        let lines = self.line_texts();
+        let len = lines
+            .get((self.cursor_line - 1) as usize)
+            .map_or(0, |l| l.chars().count());
+        if self.cursor_col < len {
+            self.cursor_col += 1;
+        } else if (self.cursor_line as usize) < lines.len() {
+            self.cursor_line += 1;
+            self.cursor_col = 0;
+        }
+    }
+
+    fn move_up(&mut self) {
+        if self.cursor_line > 1 {
+            self.cursor_line -= 1;
+            self.clamp_cursor();
+        }
+    }
+
+    fn move_down(&mut self) {
+        if (self.cursor_line as usize) < self.line_texts().len() {
+            self.cursor_line += 1;
+            self.clamp_cursor();
+        }
+    }
+
+    fn move_home(&mut self) {
+        self.cursor_col = 0;
+    }
+
+    fn move_end(&mut self) {
+        self.cursor_col = self
+            .line_texts()
+            .get((self.cursor_line - 1) as usize)
+            .map_or(0, |l| l.chars().count());
+    }
 }
 
 struct TermSession {
@@ -221,6 +342,7 @@ impl Workspace {
                     DocBuffer {
                         content: loaded.content,
                         cursor_line: 1,
+                        cursor_col: 0,
                         symbols,
                     },
                 );
@@ -239,6 +361,7 @@ impl Workspace {
             DocBuffer {
                 content: String::new(),
                 cursor_line: 1,
+                cursor_col: 0,
                 symbols: Vec::new(),
             },
         );
@@ -492,7 +615,49 @@ impl Workspace {
                 self.term_input.push_str(ch);
                 cx.notify();
             }
+            return;
         }
+
+        // Editor typing: only with no overlay, and no ctrl/alt/platform
+        // modifiers (handled above or reserved for shortcuts).
+        if self.overlay != Overlay::None
+            || mods.control
+            || mods.alt
+            || mods.platform
+            || mods.function
+        {
+            return;
+        }
+        let Some(id) = self.tabs.active_id() else {
+            return;
+        };
+        let Some(doc) = self.docs.get_mut(&id) else {
+            return;
+        };
+        let mut edited = false;
+        match key {
+            "backspace" => edited = doc.backspace(),
+            "delete" => edited = doc.delete_forward(),
+            "enter" | "return" => edited = doc.insert_text("\n"),
+            "tab" => edited = doc.insert_text("\t"),
+            "left" => doc.move_left(),
+            "right" => doc.move_right(),
+            "up" => doc.move_up(),
+            "down" => doc.move_down(),
+            "home" => doc.move_home(),
+            "end" => doc.move_end(),
+            _ => {
+                if let Some(ch) = &event.keystroke.key_char
+                    && !ch.is_empty()
+                {
+                    edited = doc.insert_text(ch);
+                }
+            }
+        }
+        if edited {
+            self.tabs.set_dirty(id, true);
+        }
+        cx.notify();
     }
 
     fn filtered_palette_files(&self) -> Vec<PathBuf> {
@@ -1074,7 +1239,7 @@ impl Workspace {
             return div()
                 .flex_1()
                 .h_full()
-                .bg(rgb(0xf5f3ef))
+                .bg(materials::to_rgba(tokens.colors.paper_empty))
                 .flex()
                 .flex_col()
                 .items_center()
@@ -1090,7 +1255,7 @@ impl Workspace {
                 .child(
                     div()
                         .text_size(px(13.0))
-                        .text_color(rgb(0x59636c))
+                        .text_color(materials::to_rgba(tokens.colors.ink_2))
                         .child(if has_project {
                             "Open a file or create one in this pane."
                         } else {
@@ -1850,10 +2015,11 @@ impl Render for Workspace {
             .on_key_down(cx.listener(Self::handle_key_down))
             .relative()
             .size_full();
-        root = root.child(panel::window_shell("rcode-window", body, &tokens));
+        let mut content = div().relative().size_full().child(body);
         if let Some(overlay) = self.render_overlay(cx) {
-            root = root.child(overlay);
+            content = content.child(meniscus_ui::compositor::overlay_layer(window, overlay));
         }
+        root = root.child(panel::window_shell("rcode-window", content, &tokens));
         root
     }
 }
@@ -1893,6 +2059,49 @@ mod tests {
         assert_eq!(active_pane_for_split(true, PaneSide::Right), 1);
         // A missing left pane shifts the right pane to index 0.
         assert_eq!(active_pane_for_split(false, PaneSide::Right), 0);
+    }
+
+    fn test_doc(content: &str) -> DocBuffer {
+        DocBuffer {
+            content: content.to_string(),
+            cursor_line: 1,
+            cursor_col: 0,
+            symbols: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn doc_insert_backspace_delete_and_newline() {
+        let mut doc = test_doc("hello");
+        assert!(doc.insert_text("X"));
+        assert_eq!(doc.content, "Xhello");
+        doc.move_end();
+        assert_eq!(doc.cursor_col, 6);
+        assert!(doc.insert_text("\nworld"));
+        assert_eq!(doc.content, "Xhello\nworld");
+        assert_eq!((doc.cursor_line, doc.cursor_col), (2, 5));
+        assert!(doc.backspace());
+        assert_eq!(doc.content, "Xhello\nworl");
+        assert!(!doc.delete_forward());
+        assert_eq!(doc.content, "Xhello\nworl");
+        doc.move_home();
+        assert!(doc.delete_forward());
+        assert_eq!(doc.content, "Xhello\norl");
+    }
+
+    #[test]
+    fn doc_arrows_cross_lines_and_clamp() {
+        let mut doc = test_doc("ab\nc");
+        doc.move_right();
+        doc.move_right();
+        doc.move_right();
+        assert_eq!((doc.cursor_line, doc.cursor_col), (2, 0));
+        doc.move_down();
+        assert_eq!((doc.cursor_line, doc.cursor_col), (2, 0));
+        doc.move_up();
+        assert_eq!((doc.cursor_line, doc.cursor_col), (1, 0));
+        doc.move_left();
+        assert_eq!((doc.cursor_line, doc.cursor_col), (1, 0));
     }
 
     #[test]
