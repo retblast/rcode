@@ -96,6 +96,7 @@ power_saver = {}
         let _ = fs::write(path, content);
     }
 
+    #[allow(dead_code)]
     pub fn is_solid_surface(&self) -> bool {
         self.reduced_transparency || self.high_contrast || self.power_saver
     }

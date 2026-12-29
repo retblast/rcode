@@ -35,6 +35,10 @@
       };
     in
     {
+      packages.${system}.default = pkgs.callPackage ./default.nix { };
+      overlays.default = final: prev: {
+        rcode = final.callPackage ./default.nix { };
+      };
       devShells.${system}.default = pkgs.mkShell {
         strictDeps = true;
         packages =
@@ -49,6 +53,8 @@
             git
             fontconfig.bin
             xvfb-run
+            sccache
+            mold
           ]);
         buildInputs = libraries;
         LD_LIBRARY_PATH = lib.makeLibraryPath libraries;
