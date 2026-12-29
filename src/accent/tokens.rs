@@ -17,8 +17,7 @@ pub fn resolve_accent_rgb(settings: &AppSettings) -> Rgb {
 pub fn build_tokens(settings: &AppSettings, compositor_blur: bool) -> Tokens {
     let rgb = resolve_accent_rgb(settings);
     let color = Color::from_rgb(rgb.r, rgb.g, rgb.b);
-    let force_solid =
-        settings.reduced_transparency || settings.high_contrast || settings.power_saver;
+    let force_solid = settings.is_solid_surface();
     let prefs = Preferences {
         accent: Some(color),
         reduced_motion: settings.reduced_motion,

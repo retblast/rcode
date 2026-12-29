@@ -1,4 +1,4 @@
-{ lib, rustPlatform, rustc, cargo, clang, cmake, pkg-config, fontconfig, freetype, libdrm, libgcc, libx11, libxcb, libxkbcommon, openssl, vulkan-loader, wayland, ... }:
+{ lib, rustPlatform, clang, cmake, pkg-config, fontconfig, freetype, libdrm, libgcc, libx11, libxcb, libxkbcommon, openssl, vulkan-loader, wayland, ... }:
 let
   cargoToml = lib.importTOML ./Cargo.toml;
   version = cargoToml.package.version;
@@ -9,7 +9,8 @@ rustPlatform.buildRustPackage rec {
   src = ./.;
   cargoLock.lockFile = ./Cargo.lock;
   cargoLock.allowBuiltinFetchGit = true;
-  nativeBuildInputs = [ clang cmake pkg-config rustc cargo ];
+  # rustPlatform supplies rustc/cargo (via its rustc wrapper).
+  nativeBuildInputs = [ clang cmake pkg-config ];
   buildInputs = [ fontconfig freetype libdrm libgcc libx11 libxcb libxkbcommon openssl vulkan-loader wayland ];
   doCheck = false;
   meta = with lib; {

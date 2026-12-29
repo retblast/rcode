@@ -76,6 +76,7 @@ pub struct Workspace {
     term_input: String,
     palette_query: String,
     overlay: Overlay,
+    tokens_dirty: bool,
     alt_held: bool,
     status_notice: Option<String>,
     focus_handle: FocusHandle,
@@ -159,6 +160,7 @@ impl Workspace {
             term_input: String::new(),
             palette_query: String::new(),
             overlay: Overlay::None,
+            tokens_dirty: false,
             alt_held: false,
             status_notice: None,
             focus_handle: cx.focus_handle(),
@@ -184,6 +186,8 @@ impl Workspace {
 
     fn rebuild_tokens(&mut self) {
         self.tokens = build_tokens(&self.settings, true);
+        // Applied in Render::render, where a `&mut Window` is available.
+        self.tokens_dirty = true;
     }
 
     fn load_project(&mut self, dir: PathBuf) {
@@ -842,6 +846,7 @@ impl Workspace {
                          label: String,
                          close_label: String,
                          alt_held: bool,
+                         is_split: bool,
                          cx: &mut Context<Self>|
          -> GroupedTabPane {
             let on_select = Box::new(cx.listener(move |this, _, _, cx| {
@@ -849,7 +854,7 @@ impl Workspace {
                 cx.notify();
             }));
             let on_close = Box::new(cx.listener(move |this, _, _, cx| {
-                if alt_held || this.alt_held {
+                if is_split && (alt_held || this.alt_held) {
                     this.dispatch_menu(MenuCommand::CloseBothSplit);
                 } else {
                     this.tabs.close_entry(id);
@@ -879,18 +884,16 @@ impl Workspace {
                 split_drawn = true;
                 active_group = groups.len();
                 let mut panes = Vec::new();
-                active_pane = 0;
-                for (pane_idx, maybe_id) in
-                    [self.tabs.left, self.tabs.right].into_iter().enumerate()
-                {
+                active_pane = active_pane_for_split(
+                    self.tabs
+                        .left
+                        .is_some_and(|id| self.tabs.find(id).is_some()),
+                    self.tabs.active_side,
+                );
+                for maybe_id in [self.tabs.left, self.tabs.right].into_iter() {
                     if let Some(id) = maybe_id
                         && let Some(item) = self.tabs.find(id)
                     {
-                        if (pane_idx == 0 && self.tabs.active_side == PaneSide::Left)
-                            || (pane_idx == 1 && self.tabs.active_side == PaneSide::Right)
-                        {
-                            active_pane = panes.len();
-                        }
                         let dirty = if item.dirty { " •" } else { "" };
                         let label = format!("{}{dirty}", item.title);
                         let close_label = if self.alt_held {
@@ -899,7 +902,7 @@ impl Workspace {
                             format!("Close {}", item.title)
                         };
                         let alt_held = self.alt_held;
-                        panes.push(make_pane(id, label, close_label, alt_held, cx));
+                        panes.push(make_pane(id, label, close_label, alt_held, true, cx));
                     }
                 }
                 groups.push(GroupedTabEntry {
@@ -913,7 +916,7 @@ impl Workspace {
                 });
             } else {
                 let id = doc_entry.id;
-                if !self.tabs.split && self.tabs.left == Some(id) {
+                if self.tabs.active_id() == Some(id) {
                     active_group = groups.len();
                     active_pane = 0;
                 }
@@ -924,6 +927,7 @@ impl Workspace {
                     label,
                     format!("Close {}", doc_entry.title),
                     self.alt_held,
+                    false,
                     cx,
                 );
                 groups.push(GroupedTabEntry {
@@ -1478,6 +1482,28 @@ impl Workspace {
     }
 
     fn render_overlay(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
+        let inner = self.render_overlay_inner(cx)?;
+        Some(
+            div()
+                .absolute()
+                .inset_0()
+                .child(
+                    div()
+                        .id("overlay-backdrop")
+                        .absolute()
+                        .inset_0()
+                        .bg(rgba(0x00000040))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.overlay = Overlay::None;
+                            cx.notify();
+                        })),
+                )
+                .child(inner)
+                .into_any_element(),
+        )
+    }
+
+    fn render_overlay_inner(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         let tokens = self.tokens.clone();
         match self.overlay {
             Overlay::None => None,
@@ -1779,6 +1805,10 @@ impl Workspace {
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.poll_terminal_output();
+        if self.tokens_dirty {
+            self.tokens_dirty = false;
+            meniscus_ui::compositor::configure_window(window, &self.tokens, true);
+        }
         let tokens = self.tokens.clone();
 
         let mut main_col = div()
@@ -1828,10 +1858,49 @@ impl Render for Workspace {
     }
 }
 
+/// Index of the active pane among the panes that will be drawn, in
+/// left-then-right order. The reorder callback receives group ids
+/// (`tab-<id>` for single tabs, `split-tab-group` for a split), so
+/// `parse_tab_id` accepts only the single-tab form; a split group has
+/// no single id to move.
+fn active_pane_for_split(has_left: bool, active_side: PaneSide) -> usize {
+    match active_side {
+        PaneSide::Left => 0,
+        PaneSide::Right => usize::from(has_left),
+    }
+}
+
 fn parse_tab_id(id: &SharedString) -> Option<usize> {
-    id.strip_prefix("tab-")?.parse().ok()
+    // Group ids are `tab-<id>`; pane ids (`pane-<id>`) identify the
+    // same entry, so accept both. `split-tab-group` has no id.
+    let suffix = id
+        .strip_prefix("tab-")
+        .or_else(|| id.strip_prefix("pane-"))?;
+    suffix.parse().ok()
 }
 
 fn pack_rgb(r: u8, g: u8, b: u8) -> u32 {
     (u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn active_pane_tracks_active_side() {
+        assert_eq!(active_pane_for_split(true, PaneSide::Left), 0);
+        assert_eq!(active_pane_for_split(true, PaneSide::Right), 1);
+        // A missing left pane shifts the right pane to index 0.
+        assert_eq!(active_pane_for_split(false, PaneSide::Right), 0);
+    }
+
+    #[test]
+    fn parse_tab_id_accepts_group_and_pane_ids() {
+        assert_eq!(parse_tab_id(&SharedString::from("tab-42")), Some(42));
+        assert_eq!(parse_tab_id(&SharedString::from("pane-42")), Some(42));
+        assert_eq!(parse_tab_id(&SharedString::from("split-tab-group")), None);
+        assert_eq!(parse_tab_id(&SharedString::from("tab-")), None);
+        assert_eq!(parse_tab_id(&SharedString::from("other-1")), None);
+    }
 }
