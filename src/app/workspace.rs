@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::mpsc::Receiver;
 
 use gpui::{
@@ -864,6 +865,10 @@ impl Workspace {
                             id: SharedString::from(format!("pane-{id}")),
                             label: SharedString::from(label),
                             icon: None,
+                            leading: None,
+                            status: None,
+                            accessory: None,
+                            middle_click_close: true,
                             on_select,
                             on_close: Some(on_close),
                             close_label: SharedString::from(close_label),
@@ -896,6 +901,8 @@ impl Workspace {
                     active_pane,
                     reveal: None,
                     on_reveal_change: None,
+                    on_reorder: None,
+                    on_cycle: None,
                 });
             } else {
                 let id = doc_entry.id;
@@ -906,6 +913,34 @@ impl Workspace {
                 let dirty = if doc_entry.dirty { " •" } else { "" };
                 let label = format!("{}{dirty}", doc_entry.title);
                 let close_label = format!("Close {}", doc_entry.title);
+                // Meniscus invokes these with the raw App, so capture the
+                // entity handle and update through it.
+                let entity = cx.entity();
+                let on_reorder = Rc::new(
+                    move |dragged: &SharedString,
+                          target: &SharedString,
+                          _window: &mut Window,
+                          cx: &mut gpui::App| {
+                        let (Some(dragged), Some(target)) =
+                            (parse_tab_id(dragged), parse_tab_id(target))
+                        else {
+                            return;
+                        };
+                        entity.update(cx, |this, cx| {
+                            this.tabs.move_before(dragged, target);
+                            cx.notify();
+                        });
+                    },
+                );
+                let entity = cx.entity();
+                let on_cycle = Rc::new(
+                    move |forward: bool, _window: &mut Window, cx: &mut gpui::App| {
+                        entity.update(cx, |this, cx| {
+                            this.tabs.cycle(forward);
+                            cx.notify();
+                        });
+                    },
+                );
                 entries.push(TabFolderEntry {
                     id: SharedString::from(format!("tab-{id}")),
                     label: SharedString::from(label),
@@ -924,6 +959,8 @@ impl Workspace {
                     active_pane: 0,
                     reveal: None,
                     on_reveal_change: None,
+                    on_reorder: Some(on_reorder),
+                    on_cycle: Some(on_cycle),
                 });
             }
         }
@@ -1830,6 +1867,10 @@ impl Render for Workspace {
 
         root
     }
+}
+
+fn parse_tab_id(id: &SharedString) -> Option<usize> {
+    id.strip_prefix("tab-")?.parse().ok()
 }
 
 fn pack_rgb(r: u8, g: u8, b: u8) -> u32 {

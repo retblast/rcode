@@ -206,6 +206,46 @@ impl TabModel {
         self.split && (self.left == Some(id) || self.right == Some(id))
     }
 
+    /// Move `dragged` to just before `target` in display order.
+    /// No-op when either id is unknown or both are the same.
+    pub fn move_before(&mut self, dragged: usize, target: usize) {
+        if dragged == target || self.find(dragged).is_none() || self.find(target).is_none() {
+            return;
+        }
+        let Some(pos) = self.entries.iter().position(|entry| entry.id == dragged) else {
+            return;
+        };
+        let entry = self.entries.remove(pos);
+        let target_pos = self
+            .entries
+            .iter()
+            .position(|entry| entry.id == target)
+            .unwrap_or(self.entries.len());
+        self.entries.insert(target_pos, entry);
+    }
+
+    /// Focus the next (`forward`) or previous tab, wrapping at the ends.
+    /// No-op when there are fewer than two tabs.
+    pub fn cycle(&mut self, forward: bool) {
+        if self.entries.len() < 2 {
+            return;
+        }
+        let Some(current) = self.active_id() else {
+            return;
+        };
+        let Some(pos) = self.entries.iter().position(|entry| entry.id == current) else {
+            return;
+        };
+        let next = if forward {
+            (pos + 1) % self.entries.len()
+        } else if pos == 0 {
+            self.entries.len() - 1
+        } else {
+            pos - 1
+        };
+        self.focus_entry(self.entries[next].id);
+    }
+
     fn assign_to_active_side(&mut self, id: usize) {
         if self.split {
             match self.active_side {
@@ -284,6 +324,41 @@ mod tests {
         assert!(!model.split);
         assert_eq!(model.entries().len(), 1);
         assert_eq!(model.left, Some(c));
+    }
+
+    #[test]
+    fn test_tabs_move_before_reorders_and_ignores_unknown_ids() {
+        let mut model = TabModel::default();
+        let a = model.open_file(PathBuf::from("a.rs"), LineEnding::Lf);
+        let b = model.open_file(PathBuf::from("b.rs"), LineEnding::Lf);
+        let c = model.open_file(PathBuf::from("c.rs"), LineEnding::Lf);
+        model.move_before(c, a);
+        assert_eq!(
+            model.entries().iter().map(|e| e.id).collect::<Vec<_>>(),
+            vec![c, a, b]
+        );
+        model.move_before(a, a);
+        model.move_before(999, a);
+        assert_eq!(
+            model.entries().iter().map(|e| e.id).collect::<Vec<_>>(),
+            vec![c, a, b]
+        );
+    }
+
+    #[test]
+    fn test_tabs_cycle_wraps_forward_and_backward() {
+        let mut model = TabModel::default();
+        let a = model.open_file(PathBuf::from("a.rs"), LineEnding::Lf);
+        let b = model.open_file(PathBuf::from("b.rs"), LineEnding::Lf);
+        let c = model.open_file(PathBuf::from("c.rs"), LineEnding::Lf);
+        assert_eq!(model.active_id(), Some(c));
+        model.cycle(true);
+        assert_eq!(model.active_id(), Some(a));
+        model.cycle(false);
+        assert_eq!(model.active_id(), Some(c));
+        model.cycle(false);
+        assert_eq!(model.active_id(), Some(b));
+        let _ = (a, b);
     }
 
     #[test]
