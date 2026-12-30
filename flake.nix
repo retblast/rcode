@@ -35,6 +35,10 @@
       };
     in
     {
+      packages.${system}.default = pkgs.callPackage ./default.nix { };
+      overlays.default = final: prev: {
+        rcode = final.callPackage ./default.nix { };
+      };
       devShells.${system}.default = pkgs.mkShell {
         strictDeps = true;
         packages =
@@ -49,10 +53,18 @@
             git
             fontconfig.bin
             xvfb-run
+            sccache
+            mold
           ]);
         buildInputs = libraries;
         LD_LIBRARY_PATH = lib.makeLibraryPath libraries;
         FONTCONFIG_FILE = fonts;
+        # Dev-shell only: rustc/cargo stay in packages (rustPlatform
+        # supplies them for the package build, not the shell).
+        RUSTC_WRAPPER = "${pkgs.sccache}/bin/sccache";
+        # Via the cc driver: setting CARGO_TARGET_*_LINKER=mold directly
+        # fails with `unknown -m argument: 64`.
+        RUSTFLAGS = "-C link-arg=-fuse-ld=mold";
       };
     };
 }
